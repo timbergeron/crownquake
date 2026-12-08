@@ -471,7 +471,6 @@ void(string team_name, float loc) SpawnCheckerMan =
 	self.classname = "chess_pawn";
 	self.chess_team = team_name;
 	self.location = loc;
-	self.location_str = ftos(loc);
 	self.ischecker = TRUE;
 	self.isking = FALSE;
 	if ((team_name == "black"))
@@ -493,7 +492,6 @@ void(string team_name, float loc) SpawnCheckerMan =
 	self.netname = "man";
 	self.chess_team = team_name;
 	self.location = loc;
-	self.location_str = ftos(loc);
 	self.ischecker = TRUE;
 	self.isking = FALSE;
 	SetBoardPieceOrigin(self);
@@ -573,7 +571,6 @@ void(string team_name, string piece_class, float loc) SpawnChessPiece =
 	self.classname = piece_class;
 	self.chess_team = team_name;
 	self.location = loc;
-	self.location_str = ftos(loc);
 	self.ischecker = FALSE;
 	self.isking = FALSE;
 	if ((team_name == "black"))
@@ -628,7 +625,6 @@ void(string team_name, string piece_class, float loc) SpawnChessPiece =
 	self.classname = piece_class;
 	self.chess_team = team_name;
 	self.location = loc;
-	self.location_str = ftos(loc);
 	self.ischecker = FALSE;
 	self.isking = FALSE;
 	self.hasmoved = FALSE;
@@ -3095,22 +3091,6 @@ float(entity ent, float loc, entity at_loc, float actual_move) CheckValidMove =
 	}
 };
 
-entity(float loc) CrappyEntityAtLoc =
-{
-	local entity eal_ent;
-
-	eal_ent = findradius('0 0 0', 400);
-	while (eal_ent)
-	{
-		if ((((eal_ent.flags & FL_MONSTER) && (eal_ent.health > 0)) && (eal_ent.location == loc)))
-		{
-			return (eal_ent);
-		}
-		eal_ent = eal_ent.chain;
-	}
-	return (world);
-};
-
 entity(float loc) EntityAtLoc =
 {
 	local entity eal_trav;
@@ -3155,16 +3135,6 @@ entity(float loc) EntityAtLoc =
 		eal_trav = find(eal_trav, chess_team, "black");
 	}
 	return (world);
-};
-
-entity(float loc) newEntityAtLoc =
-{
-	local string ealocstr;
-	local entity eal_ent;
-
-	ealocstr = ftos(loc);
-	eal_ent = find(world, location_str, ealocstr);
-	return (eal_ent);
 };
 
 void() random_pawn_speech =
@@ -3871,8 +3841,7 @@ void() ProcessSelection =
 							movenum = (movenum + 1);
 						}
 						bprint("** ");
-						current_selected.location_str = ftos(movenum);
-						bprint(current_selected.location_str);
+						bprint(ftos(movenum));
 						if ((current_selected.chess_team == "black"))
 						{
 							bprint("a");
@@ -3927,8 +3896,7 @@ void() ProcessSelection =
 							{
 								locy = (9 - GetY(current_selected.location));
 							}
-							current_selected.location_str = ftos(locy);
-							bprint(current_selected.location_str);
+							bprint(ftos(locy));
 							bprint("] ");
 							if ((current_selected.classname == "chess_pawn"))
 							{
@@ -4056,8 +4024,7 @@ void() ProcessSelection =
 							{
 								locy = (9 - GetY(current_dest_int));
 							}
-							current_selected.location_str = ftos(locy);
-							bprint(current_selected.location_str);
+							bprint(ftos(locy));
 							if ((eatloc != world))
 							{
 								bprint("]");
@@ -4645,37 +4612,6 @@ void(entity plyr) UpdateMonsterColors =
 		}
 		trav = find(trav, chess_team, plyr.chess_team);
 	}
-};
-
-float(entity ent, entity ignore) CanDie =
-{
-	local entity trav;
-	local string team_str;
-
-	if ((ent.chess_team == "white"))
-	{
-		team_str = "black";
-	}
-	else
-	{
-		team_str = "white";
-	}
-	trav = find(world, chess_team, team_str);
-	while ((trav != world))
-	{
-		if (((trav.owner != ent.owner) && (trav != ignore)))
-		{
-			if (((trav.flags & FL_MONSTER) && (trav.health > 0)))
-			{
-				if (CanMove(trav, ent.location, FALSE))
-				{
-					return (TRUE);
-				}
-			}
-		}
-		trav = find(trav, chess_team, team_str);
-	}
-	return (FALSE);
 };
 
 void(entity ent, string msg) mycentreprint =

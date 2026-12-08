@@ -484,20 +484,6 @@ void(entity loser) Menu_ResignSide =
 	Menu_OpenGameOver(winner);
 };
 
-void(float bot_side) Menu_SetCheckersBot =
-{
-	if (!single_player)
-	{
-		self.menu_refresh = 0;
-		return;
-	}
-	cvar_set("bot", ftos(bot_side));
-	CheckersApplyBotCvars();
-	CheckersMaybeScheduleBotTurn();
-	ChessMaybeScheduleBotTurn();
-	Menu_Close();
-};
-
 void() Menu_ToggleMoveHints =
 {
 	if (cvar("movehints"))
