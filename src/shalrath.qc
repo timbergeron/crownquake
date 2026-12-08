@@ -11,14 +11,14 @@ void() shal_walk1 = [ 24, shal_walk2 ]
 {
 	if ((random() < 0.2))
 	{
-		sound(self, CHAN_VOICE, "shalrath/idle.wav", SPAWN_CRUCIFIED, ATTN_IDLE);
+		sound(self, CHAN_VOICE, "shalrath/idle.wav", 1, ATTN_IDLE);
 	}
-	ai_walk(TE_LIGHTNING2);
+	ai_walk(6);
 };
 
 void() shal_walk2 = [ 25, shal_walk3 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() shal_walk3 = [ 26, shal_walk4 ]
@@ -43,17 +43,17 @@ void() shal_walk6 = [ 29, shal_walk7 ]
 
 void() shal_walk7 = [ 30, shal_walk8 ]
 {
-	ai_walk(TE_LIGHTNING1);
+	ai_walk(5);
 };
 
 void() shal_walk8 = [ 31, shal_walk9 ]
 {
-	ai_walk(TE_LIGHTNING2);
+	ai_walk(6);
 };
 
 void() shal_walk9 = [ 32, shal_walk10 ]
 {
-	ai_walk(TE_LIGHTNING1);
+	ai_walk(5);
 };
 
 void() shal_walk10 = [ 33, shal_walk11 ]
@@ -63,26 +63,26 @@ void() shal_walk10 = [ 33, shal_walk11 ]
 
 void() shal_walk11 = [ 34, shal_walk12 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() shal_walk12 = [ 23, shal_walk1 ]
 {
-	ai_walk(TE_LIGHTNING1);
+	ai_walk(5);
 };
 
 void() shal_run1 = [ 24, shal_run2 ]
 {
 	if ((random() < 0.2))
 	{
-		sound(self, CHAN_VOICE, "shalrath/idle.wav", SPAWN_CRUCIFIED, ATTN_IDLE);
+		sound(self, CHAN_VOICE, "shalrath/idle.wav", 1, ATTN_IDLE);
 	}
-	ai_run(TE_LIGHTNING2);
+	ai_run(6);
 };
 
 void() shal_run2 = [ 25, shal_run3 ]
 {
-	ai_run(SECRET_1ST_DOWN);
+	ai_run(4);
 };
 
 void() shal_run3 = [ 26, shal_run4 ]
@@ -107,17 +107,17 @@ void() shal_run6 = [ 29, shal_run7 ]
 
 void() shal_run7 = [ 30, shal_run8 ]
 {
-	ai_run(TE_LIGHTNING1);
+	ai_run(5);
 };
 
 void() shal_run8 = [ 31, shal_run9 ]
 {
-	ai_run(TE_LIGHTNING2);
+	ai_run(6);
 };
 
 void() shal_run9 = [ 32, shal_run10 ]
 {
-	ai_run(TE_LIGHTNING1);
+	ai_run(5);
 };
 
 void() shal_run10 = [ 33, shal_run11 ]
@@ -127,17 +127,17 @@ void() shal_run10 = [ 33, shal_run11 ]
 
 void() shal_run11 = [ 34, shal_run12 ]
 {
-	ai_run(SECRET_1ST_DOWN);
+	ai_run(4);
 };
 
 void() shal_run12 = [ 23, shal_run1 ]
 {
-	ai_run(TE_LIGHTNING1);
+	ai_run(5);
 };
 
 void() shal_attack1 = [ 0, shal_attack2 ]
 {
-	sound(self, CHAN_VOICE, "shalrath/attack.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_VOICE, "shalrath/attack.wav", 1, ATTN_NORM);
 	ai_face();
 };
 
@@ -249,23 +249,23 @@ void(entity attacker, float damage) shalrath_pain =
 	{
 		return;
 	}
-	sound(self, CHAN_VOICE, "shalrath/pain.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_VOICE, "shalrath/pain.wav", 1, ATTN_NORM);
 	shal_pain1();
-	self.pain_finished = (time + AS_MELEE);
+	self.pain_finished = (time + 3);
 };
 
 void() shalrath_die =
 {
 	if ((self.health < -90))
 	{
-		sound(self, CHAN_VOICE, "player/udeath.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+		sound(self, CHAN_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 		ThrowHead("progs/h_shal.mdl", self.health);
 		ThrowGib("progs/gib1.mdl", self.health);
 		ThrowGib("progs/gib2.mdl", self.health);
 		ThrowGib("progs/gib3.mdl", self.health);
 		return;
 	}
-	sound(self, CHAN_VOICE, "shalrath/death.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_VOICE, "shalrath/death.wav", 1, ATTN_NORM);
 	shal_death1();
 	self.solid = SOLID_NOT;
 };
@@ -287,7 +287,7 @@ void() ShalMissile =
 		flytime = 0.1;
 	}
 	self.effects = (self.effects | EF_MUZZLEFLASH);
-	sound(self, CHAN_WEAPON, "shalrath/attack2.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "shalrath/attack2.wav", 1, ATTN_NORM);
 	missile = spawn();
 	missile.owner = self;
 	missile.solid = SOLID_BBOX;
@@ -309,13 +309,13 @@ void() ShalHome =
 	local vector vtemp;
 
 	vtemp = (self.enemy.origin + '0 0 10');
-	if ((self.enemy.health < SPAWN_CRUCIFIED))
+	if ((self.enemy.health < 1))
 	{
 		remove(self);
 		return;
 	}
 	dir = normalize((vtemp - self.origin));
-	if ((skill == AS_MELEE))
+	if ((skill == 3))
 	{
 		self.velocity = (dir * 350);
 	}
@@ -338,7 +338,7 @@ void() ShalMissileTouch =
 		T_Damage(other, self, self, 110);
 	}
 	T_RadiusDamage(self, self.owner, 40, world);
-	sound(self, CHAN_WEAPON, "weapons/r_exp3.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "weapons/r_exp3.wav", 1, ATTN_NORM);
 	WriteByte(MSG_BROADCAST, SVC_TEMPENTITY);
 	WriteByte(MSG_BROADCAST, TE_EXPLOSION);
 	WriteCoord(MSG_BROADCAST, self.origin_x);

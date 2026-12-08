@@ -216,16 +216,16 @@ void() worldspawn =
 	precache_model("progs/headcam.mdl");
 	lightstyle(0, "m");
 	lightstyle(1, "mmnmmommommnonmmonqnmmo");
-	lightstyle(WEAPON_ROCKET, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba");
-	lightstyle(AS_MELEE, "mmmmmaaaaammmmmaaaaaabcdefgabcdefg");
-	lightstyle(WEAPON_SPIKES, "mamamamamama");
-	lightstyle(TE_LIGHTNING1, "jklmnopqrstuvwxyzyxwvutsrqponmlkj");
-	lightstyle(TE_LIGHTNING2, "nmonqnmomnmomomno");
-	lightstyle(TE_WIZSPIKE, "mmmaaaabcdefgmmmmaaaammmaamm");
-	lightstyle(WEAPON_BIG, "mmmaaammmaaammmabcdefaaaammmmabcdefmmmaaaa");
-	lightstyle(TE_LIGHTNING3, "aaaaaaaazzzzzzzz");
+	lightstyle(2, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba");
+	lightstyle(3, "mmmmmaaaaammmmmaaaaaabcdefgabcdefg");
+	lightstyle(4, "mamamamamama");
+	lightstyle(5, "jklmnopqrstuvwxyzyxwvutsrqponmlkj");
+	lightstyle(6, "nmonqnmomnmomomno");
+	lightstyle(7, "mmmaaaabcdefgmmmmaaaammmaamm");
+	lightstyle(8, "mmmaaammmaaammmabcdefaaaammmmabcdefmmmaaaa");
+	lightstyle(9, "aaaaaaaazzzzzzzz");
 	lightstyle(10, "mmamammmmammamamaaamammma");
-	lightstyle(TE_TELEPORT, "abcdefghijklmnopqrrqponmlkjihgfedcba");
+	lightstyle(11, "abcdefghijklmnopqrrqponmlkjihgfedcba");
 	lightstyle(63, "a");
 };
 

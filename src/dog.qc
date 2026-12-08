@@ -105,7 +105,7 @@ void() dog_walk1 = [ 78, dog_walk2 ]
 {
 	if ((random() < 0.2))
 	{
-		sound(self, CHAN_VOICE, "dog/idle.wav", SPAWNFLAG_SUPERSPIKE, ATTN_IDLE);
+		sound(self, CHAN_VOICE, "dog/idle.wav", 1, ATTN_IDLE);
 	}
 	ai_walk(8);
 };
@@ -149,19 +149,19 @@ void() dog_run1 = [ 48, dog_run2 ]
 {
 	if ((random() < 0.2))
 	{
-		sound(self, CHAN_VOICE, "dog/idle.wav", SPAWNFLAG_SUPERSPIKE, ATTN_IDLE);
+		sound(self, CHAN_VOICE, "dog/idle.wav", 1, ATTN_IDLE);
 	}
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() dog_run2 = [ 49, dog_run3 ]
 {
-	ai_run(DOOR_TOGGLE);
+	ai_run(32);
 };
 
 void() dog_run3 = [ 50, dog_run4 ]
 {
-	ai_run(DOOR_TOGGLE);
+	ai_run(32);
 };
 
 void() dog_run4 = [ 51, dog_run5 ]
@@ -171,27 +171,27 @@ void() dog_run4 = [ 51, dog_run5 ]
 
 void() dog_run5 = [ 52, dog_run6 ]
 {
-	ai_run(IT_LIGHTNING);
+	ai_run(64);
 };
 
 void() dog_run6 = [ 53, dog_run7 ]
 {
-	ai_run(DOOR_TOGGLE);
+	ai_run(32);
 };
 
 void() dog_run7 = [ 54, dog_run8 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() dog_run8 = [ 55, dog_run9 ]
 {
-	ai_run(DOOR_TOGGLE);
+	ai_run(32);
 };
 
 void() dog_run9 = [ 56, dog_run10 ]
 {
-	ai_run(DOOR_TOGGLE);
+	ai_run(32);
 };
 
 void() dog_run10 = [ 57, dog_run11 ]
@@ -201,12 +201,12 @@ void() dog_run10 = [ 57, dog_run11 ]
 
 void() dog_run11 = [ 58, dog_run12 ]
 {
-	ai_run(IT_LIGHTNING);
+	ai_run(64);
 };
 
 void() dog_run12 = [ 59, dog_run1 ]
 {
-	ai_run(DOOR_TOGGLE);
+	ai_run(32);
 };
 
 void() dog_atta1 = [ 0, dog_atta2 ]
@@ -226,7 +226,7 @@ void() dog_atta3 = [ 2, dog_atta4 ]
 
 void() dog_atta4 = [ 3, dog_atta5 ]
 {
-	sound(self, CHAN_VOICE, "dog/dattack1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "dog/dattack1.wav", 1, ATTN_NORM);
 	dog_bite();
 };
 
@@ -260,7 +260,7 @@ void() dog_leap2 = [ 61, dog_leap3 ]
 	ai_face();
 	self.touch = Dog_JumpTouch;
 	makevectors(self.angles);
-	self.origin_z = (self.origin_z + SPAWNFLAG_SUPERSPIKE);
+	self.origin_z = (self.origin_z + 1);
 	self.velocity = ((v_forward * 300) + '0 0 200');
 	if ((self.flags & FL_ONGROUND))
 	{
@@ -330,7 +330,7 @@ void() dog_painb2 = [ 33, dog_painb3 ]
 
 void() dog_painb3 = [ 34, dog_painb4 ]
 {
-	ai_pain(SECRET_1ST_DOWN);
+	ai_pain(4);
 };
 
 void() dog_painb4 = [ 35, dog_painb5 ]
@@ -345,7 +345,7 @@ void() dog_painb5 = [ 36, dog_painb6 ]
 
 void() dog_painb6 = [ 37, dog_painb7 ]
 {
-	ai_pain(SPAWNFLAG_LASER);
+	ai_pain(2);
 };
 
 void() dog_painb7 = [ 38, dog_painb8 ]
@@ -354,7 +354,7 @@ void() dog_painb7 = [ 38, dog_painb8 ]
 
 void() dog_painb8 = [ 39, dog_painb9 ]
 {
-	ai_pain(SECRET_1ST_DOWN);
+	ai_pain(4);
 };
 
 void() dog_painb9 = [ 40, dog_painb10 ]
@@ -392,7 +392,7 @@ void() dog_painb16 = [ 47, dog_run1 ]
 
 void(entity attacker, float damage) dog_pain =
 {
-	sound(self, CHAN_VOICE, "dog/dpain1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "dog/dpain1.wav", 1, ATTN_NORM);
 	if ((random() > 0.5))
 	{
 		dog_pain1();
@@ -489,14 +489,14 @@ void() dog_die =
 {
 	if ((self.health < -35))
 	{
-		sound(self, CHAN_VOICE, "player/udeath.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 		ThrowGib("progs/gib3.mdl", self.health);
 		ThrowGib("progs/gib3.mdl", self.health);
 		ThrowGib("progs/gib3.mdl", self.health);
 		ThrowHead("progs/h_dog.mdl", self.health);
 		return;
 	}
-	sound(self, CHAN_VOICE, "dog/ddeath.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "dog/ddeath.wav", 1, ATTN_NORM);
 	self.solid = SOLID_NOT;
 	if ((random() > 0.5))
 	{
@@ -572,7 +572,7 @@ void() dog_jig2 = [ 27, dog_jig3 ]
 
 void() dog_jig3 = [ 28, dog_jig4 ]
 {
-	sound(self, CHAN_VOICE, "dog/dpain1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "dog/dpain1.wav", 1, ATTN_NORM);
 };
 
 void() dog_jig4 = [ 29, dog_jig5 ]

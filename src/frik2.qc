@@ -91,13 +91,13 @@ float(float rsx, float rsy, float rdx, float rdy) NextSquareToLoc =
 
 	if ((rsy > rdy))
 	{
-		rety = (rsy - SPAWN_CRUCIFIED);
+		rety = (rsy - 1);
 	}
 	else
 	{
 		if ((rsy < rdy))
 		{
-			rety = (rsy + SPAWN_CRUCIFIED);
+			rety = (rsy + 1);
 		}
 		else
 		{
@@ -106,13 +106,13 @@ float(float rsx, float rsy, float rdx, float rdy) NextSquareToLoc =
 	}
 	if ((rsx > rdx))
 	{
-		retx = (rsx - SPAWN_CRUCIFIED);
+		retx = (rsx - 1);
 	}
 	else
 	{
 		if ((rsx < rdx))
 		{
-			retx = (rsx + SPAWN_CRUCIFIED);
+			retx = (rsx + 1);
 		}
 		else
 		{
@@ -144,8 +144,8 @@ float() IsCheckmate =
 	rcanblock = FALSE;
 	rkx = GetX(rking.location);
 	rky = GetY(rking.location);
-	CanMoveKingLive(rking, (((rkx + SPAWN_CRUCIFIED) * 10) + (rky + SPAWN_CRUCIFIED)));
-	if (((((((((CanMoveKingLive(rking, (((rkx + SPAWN_CRUCIFIED) * 10) + (rky + SPAWN_CRUCIFIED))) || CanMoveKingLive(rking, (((rkx + SPAWN_CRUCIFIED) * 10) + (rky + SPAWN_CRUCIFIED)))) || CanMoveKingLive(rking, (((rkx + SPAWN_CRUCIFIED) * 10) + rky))) || CanMoveKingLive(rking, (((rkx + SPAWN_CRUCIFIED) * 10) + (rky - SPAWN_CRUCIFIED)))) || CanMoveKingLive(rking, ((rkx * 10) + (rky + SPAWN_CRUCIFIED)))) || CanMoveKingLive(rking, ((rkx * 10) + (rky - SPAWN_CRUCIFIED)))) || CanMoveKingLive(rking, (((rkx - SPAWN_CRUCIFIED) * 10) + (rky + SPAWN_CRUCIFIED)))) || CanMoveKingLive(rking, (((rkx - SPAWN_CRUCIFIED) * 10) + rky))) || CanMoveKingLive(rking, (((rkx - SPAWN_CRUCIFIED) * 10) + (rky - SPAWN_CRUCIFIED)))))
+	CanMoveKingLive(rking, (((rkx + 1) * 10) + (rky + 1)));
+	if (((((((((CanMoveKingLive(rking, (((rkx + 1) * 10) + (rky + 1))) || CanMoveKingLive(rking, (((rkx + 1) * 10) + (rky + 1)))) || CanMoveKingLive(rking, (((rkx + 1) * 10) + rky))) || CanMoveKingLive(rking, (((rkx + 1) * 10) + (rky - 1)))) || CanMoveKingLive(rking, ((rkx * 10) + (rky + 1)))) || CanMoveKingLive(rking, ((rkx * 10) + (rky - 1)))) || CanMoveKingLive(rking, (((rkx - 1) * 10) + (rky + 1)))) || CanMoveKingLive(rking, (((rkx - 1) * 10) + rky))) || CanMoveKingLive(rking, (((rkx - 1) * 10) + (rky - 1)))))
 	{
 		return (FALSE);
 	}
@@ -158,8 +158,8 @@ float() IsCheckmate =
 			{
 				if (CanMove(tattacker, rking.location, FALSE))
 				{
-					rnumattackers = (rnumattackers + SPAWN_CRUCIFIED);
-					if ((rnumattackers == SPAWNFLAG_LASER))
+					rnumattackers = (rnumattackers + 1);
+					if ((rnumattackers == 2))
 					{
 						ratt2 = tattacker;
 					}
@@ -172,7 +172,7 @@ float() IsCheckmate =
 		}
 		tattacker = find(tattacker, chess_team, rking.owner.opponent.chess_team);
 	}
-	if ((rnumattackers > SPAWN_CRUCIFIED))
+	if ((rnumattackers > 1))
 	{
 		rattacker.enemy = rking;
 		if ((rattacker != current_selected))
@@ -208,7 +208,7 @@ float() IsCheckmate =
 	rky = GetY(rking.location);
 	rax = GetX(rattacker.location);
 	ray = GetY(rattacker.location);
-	if (((rattacker.classname == "chess_knight") || ((fabs((rax - rkx)) <= SPAWN_CRUCIFIED) && (fabs((ray - rky)) <= SPAWN_CRUCIFIED))))
+	if (((rattacker.classname == "chess_knight") || ((fabs((rax - rkx)) <= 1) && (fabs((ray - rky)) <= 1))))
 	{
 		rattacker.enemy = rking;
 		rattacker.think = FoundTarget;
@@ -265,14 +265,14 @@ void() CheckOrMate =
 {
 	if ((IsCheckmate() == FALSE))
 	{
-		sound(current_turn, CHAN_AUTO, "voice/check.wav", SPAWN_CRUCIFIED, ATTN_NONE);
+		sound(current_turn, CHAN_AUTO, "voice/check.wav", 1, ATTN_NONE);
 		bprint("** ");
 		bprint(current_turn.opponent.netname);
 		bprint(" is in Check!\n");
 	}
 	else
 	{
-		sound(current_turn, CHAN_AUTO, "voice/chckmate.wav", SPAWN_CRUCIFIED, ATTN_NONE);
+		sound(current_turn, CHAN_AUTO, "voice/chckmate.wav", 1, ATTN_NONE);
 		mystuffcmd(current_turn, "say Checkmate!\n");
 		bprint("** ");
 		bprint(current_turn.chess_team);
@@ -286,49 +286,49 @@ void(float m_num) DoMarker =
 	local vector m_org;
 	local vector m_angle;
 
-	if ((m_num == SPAWN_CRUCIFIED))
+	if ((m_num == 1))
 	{
 		m_org = self.marker1;
 		m_angle = self.marker1a;
 	}
 	else
 	{
-		if ((m_num == SPAWNFLAG_LASER))
+		if ((m_num == 2))
 		{
 			m_org = self.marker2;
 			m_angle = self.marker2a;
 		}
 		else
 		{
-			if ((m_num == AS_MELEE))
+			if ((m_num == 3))
 			{
 				m_org = self.marker3;
 				m_angle = self.marker3a;
 			}
 			else
 			{
-				if ((m_num == SECRET_1ST_DOWN))
+				if ((m_num == 4))
 				{
 					m_org = self.marker4;
 					m_angle = self.marker4a;
 				}
 				else
 				{
-					if ((m_num == TE_LIGHTNING1))
+					if ((m_num == 5))
 					{
 						m_org = self.marker5;
 						m_angle = self.marker5a;
 					}
 					else
 					{
-						if ((m_num == TE_LIGHTNING2))
+						if ((m_num == 6))
 						{
 							m_org = self.marker6;
 							m_angle = self.marker6a;
 						}
 						else
 						{
-							if ((m_num == TE_WIZSPIKE))
+							if ((m_num == 7))
 							{
 								m_org = self.marker7;
 								m_angle = self.marker7a;
@@ -352,7 +352,7 @@ void(float m_num) DoMarker =
 		spawn_tfog(m_org);
 		setorigin(self, m_org);
 		self.angles = m_angle;
-		self.fixangle = SPAWN_CRUCIFIED;
+		self.fixangle = 1;
 	}
 	else
 	{
@@ -365,59 +365,59 @@ void() AddMarker =
 	local float tfloat;
 	local string tstr;
 
-	tfloat = (self.lastmarked + SPAWN_CRUCIFIED);
+	tfloat = (self.lastmarked + 1);
 	if ((tfloat > 8))
 	{
-		tfloat = SPAWN_CRUCIFIED;
+		tfloat = 1;
 	}
 	tstr = ftos(tfloat);
 	sprint(self, "Added marker ");
 	sprint(self, tstr);
 	sprint(self, "\n");
 	self.lastmarked = tfloat;
-	if ((tfloat == SPAWN_CRUCIFIED))
+	if ((tfloat == 1))
 	{
 		self.marker1 = self.origin;
 		self.marker1a = self.v_angle;
 	}
 	else
 	{
-		if ((tfloat == SPAWNFLAG_LASER))
+		if ((tfloat == 2))
 		{
 			self.marker2 = self.origin;
 			self.marker2a = self.v_angle;
 		}
 		else
 		{
-			if ((tfloat == AS_MELEE))
+			if ((tfloat == 3))
 			{
 				self.marker3 = self.origin;
 				self.marker3a = self.v_angle;
 			}
 			else
 			{
-				if ((tfloat == SECRET_1ST_DOWN))
+				if ((tfloat == 4))
 				{
 					self.marker4 = self.origin;
 					self.marker4a = self.v_angle;
 				}
 				else
 				{
-					if ((tfloat == TE_LIGHTNING1))
+					if ((tfloat == 5))
 					{
 						self.marker5 = self.origin;
 						self.marker5a = self.v_angle;
 					}
 					else
 					{
-						if ((tfloat == TE_LIGHTNING2))
+						if ((tfloat == 6))
 						{
 							self.marker6 = self.origin;
 							self.marker6a = self.v_angle;
 						}
 						else
 						{
-							if ((tfloat == TE_WIZSPIKE))
+							if ((tfloat == 7))
 							{
 								self.marker7 = self.origin;
 								self.marker7a = self.v_angle;
@@ -520,37 +520,37 @@ void(float cx, float cy) SEAL =
 	{
 		if ((atloc.classname == "chess_pawn"))
 		{
-			sprint(self, "ð");
+			sprint(self, "ï¿½");
 		}
 		else
 		{
 			if ((atloc.classname == "chess_bishop"))
 			{
-				sprint(self, "â");
+				sprint(self, "ï¿½");
 			}
 			else
 			{
 				if ((atloc.classname == "chess_knight"))
 				{
-					sprint(self, "î");
+					sprint(self, "ï¿½");
 				}
 				else
 				{
 					if ((atloc.classname == "chess_rook"))
 					{
-						sprint(self, "ò");
+						sprint(self, "ï¿½");
 					}
 					else
 					{
 						if ((atloc.classname == "chess_king"))
 						{
-							sprint(self, "ë");
+							sprint(self, "ï¿½");
 						}
 						else
 						{
 							if ((atloc.classname == "chess_queen"))
 							{
-								sprint(self, "ñ");
+								sprint(self, "ï¿½");
 							}
 						}
 					}
@@ -566,7 +566,7 @@ void() ShowBoard =
 	local float c_y;
 	local string ctstr;
 
-	c_x = SPAWN_CRUCIFIED;
+	c_x = 1;
 	sprint(self, "\n+---+---+---+---+---+---+---+---+\n");
 	if (!single_player)
 	{
@@ -582,38 +582,38 @@ void() ShowBoard =
 		while ((c_y > 0))
 		{
 			sprint(self, "| ");
-			while ((c_x < TE_LIGHTNING3))
+			while ((c_x < 9))
 			{
 				SEAL(c_x, c_y);
 				if ((c_x != 8))
 				{
 					sprint(self, " | ");
 				}
-				c_x = (c_x + SPAWN_CRUCIFIED);
+				c_x = (c_x + 1);
 			}
 			sprint(self, " |\n+---+---+---+---+---+---+---+---+\n");
-			c_y = (c_y - SPAWN_CRUCIFIED);
-			c_x = SPAWN_CRUCIFIED;
+			c_y = (c_y - 1);
+			c_x = 1;
 		}
 	}
 	else
 	{
-		c_y = SPAWN_CRUCIFIED;
+		c_y = 1;
 		c_x = 8;
-		while ((c_y < TE_LIGHTNING3))
+		while ((c_y < 9))
 		{
 			sprint(self, "| ");
 			while ((c_x > 0))
 			{
 				SEAL(c_x, c_y);
-				if ((c_x != SPAWN_CRUCIFIED))
+				if ((c_x != 1))
 				{
 					sprint(self, " | ");
 				}
-				c_x = (c_x - SPAWN_CRUCIFIED);
+				c_x = (c_x - 1);
 			}
 			sprint(self, " |\n+---+---+---+---+---+---+---+---+\n");
-			c_y = (c_y + SPAWN_CRUCIFIED);
+			c_y = (c_y + 1);
 			c_x = 8;
 		}
 	}
@@ -657,7 +657,7 @@ void() Q_Stuff =
 	self.pausetime = 100000000;
 	spawn_tfog(self.origin);
 	self.th_stand();
-	sound(self, CHAN_VOICE, "player/udeath.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 	if (secret_monsters)
 	{
 		ThrowGib("progs/h_dog.mdl", -40);

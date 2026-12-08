@@ -20,19 +20,19 @@ void() plat_spawn_inside_trigger =
 	trigger.enemy = self;
 	tmin = (self.mins + '25 25 0');
 	tmax = (self.maxs - '25 25 -8');
-	tmin_z = (tmax_z - ((self.pos1_z - self.pos2_z) + DOOR_GOLD_KEY));
+	tmin_z = (tmax_z - ((self.pos1_z - self.pos2_z) + 8));
 	if ((self.spawnflags & PLAT_LOW_TRIGGER))
 	{
-		tmax_z = (tmin_z + DOOR_GOLD_KEY);
+		tmax_z = (tmin_z + 8);
 	}
 	if ((self.size_x <= 50))
 	{
-		tmin_x = ((self.mins_x + self.maxs_x) / WEAPON_ROCKET);
+		tmin_x = ((self.mins_x + self.maxs_x) / 2);
 		tmax_x = (tmin_x + 1);
 	}
 	if ((self.size_y <= 50))
 	{
-		tmin_y = ((self.mins_y + self.maxs_y) / WEAPON_ROCKET);
+		tmin_y = ((self.mins_y + self.maxs_y) / 2);
 		tmax_y = (tmin_y + 1);
 	}
 	setsize(trigger, tmin, tmax);
@@ -43,7 +43,7 @@ void() plat_hit_top =
 	sound(self, CHAN_VOICE, self.noise1, 1, ATTN_NORM);
 	self.state = STATE_TOP;
 	self.think = plat_go_down;
-	self.nextthink = (self.ltime + AS_MELEE);
+	self.nextthink = (self.ltime + 3);
 };
 
 void() plat_hit_bottom =
@@ -160,7 +160,7 @@ void() func_plat =
 	}
 	if ((self.sounds == 0))
 	{
-		self.sounds = WEAPON_ROCKET;
+		self.sounds = 2;
 	}
 	if ((self.sounds == 1))
 	{
@@ -169,7 +169,7 @@ void() func_plat =
 		self.noise = "plats/plat1.wav";
 		self.noise1 = "plats/plat2.wav";
 	}
-	if ((self.sounds == WEAPON_ROCKET))
+	if ((self.sounds == 2))
 	{
 		precache_sound("plats/medplat1.wav");
 		precache_sound("plats/medplat2.wav");
@@ -197,7 +197,7 @@ void() func_plat =
 	}
 	else
 	{
-		self.pos2_z = ((self.origin_z - self.size_z) + DOOR_GOLD_KEY);
+		self.pos2_z = ((self.origin_z - self.size_z) + 8);
 	}
 	self.use = plat_trigger_use;
 	plat_spawn_inside_trigger();
@@ -296,7 +296,7 @@ void() func_train =
 	}
 	if (!self.dmg)
 	{
-		self.dmg = WEAPON_ROCKET;
+		self.dmg = 2;
 	}
 	if ((self.sounds == 0))
 	{

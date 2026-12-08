@@ -5,22 +5,22 @@ void() SetMonsterStuff =
 	setsize(self, VEC_HULL_MIN, VEC_HULL_MAX);
 	self.orig_angle = self.angles;
 	self.hasmoved = FALSE;
-	if ((cvar("coop") <= SPAWN_CRUCIFIED))
+	if ((cvar("coop") <= 1))
 	{
 		if ((self.chess_team == "black"))
 		{
-			self.skin = SPAWN_CRUCIFIED;
+			self.skin = 1;
 		}
 		else
 		{
-			self.skin = SPAWNFLAG_LASER;
+			self.skin = 2;
 		}
 	}
 	else
 	{
-		if ((cvar("coop") == AS_MELEE))
+		if ((cvar("coop") == 3))
 		{
-			self.skin = AS_MELEE;
+			self.skin = 3;
 		}
 	}
 };
@@ -91,7 +91,7 @@ void() chess_queen =
 	else
 	{
 		monster_shalrath();
-		secret_monsters = SPAWN_CRUCIFIED;
+		secret_monsters = 1;
 	}
 	SetMonsterStuff();
 	self.netname = "queen";
@@ -126,10 +126,10 @@ float() TwoPlayersInGame =
 	trav = find(world, classname, "player");
 	while ((trav != world))
 	{
-		num_players = (num_players + SPAWN_CRUCIFIED);
+		num_players = (num_players + 1);
 		trav = find(trav, classname, "player");
 	}
-	return ((num_players == SPAWNFLAG_LASER));
+	return ((num_players == 2));
 };
 
 void() FindLocation =
@@ -156,29 +156,29 @@ void() FindLocation =
 	makevectors(self.v_angle);
 	traceline(self.origin, (self.origin + (v_forward * 4000)), TRUE, self);
 	current_destination = string_null;
-	if ((trace_fraction < SPAWN_CRUCIFIED))
+	if ((trace_fraction < 1))
 	{
 		v1 = (trace_endpos + '256 256 0');
-		v1_x = (v1_x / IT_LIGHTNING);
-		v1_y = (v1_y / IT_LIGHTNING);
+		v1_x = (v1_x / 64);
+		v1_y = (v1_y / 64);
 		v1_z = 0;
 		v1_y = ceil(v1_y);
 		if ((v1_y > 8))
 		{
 			v1_y = 8;
 		}
-		if ((v1_y < SPAWN_CRUCIFIED))
+		if ((v1_y < 1))
 		{
-			v1_y = SPAWN_CRUCIFIED;
+			v1_y = 1;
 		}
 		v1_x = ceil(v1_x);
 		if ((v1_x > 8))
 		{
 			v1_x = 8;
 		}
-		if ((v1_x < SPAWN_CRUCIFIED))
+		if ((v1_x < 1))
 		{
-			v1_x = SPAWN_CRUCIFIED;
+			v1_x = 1;
 		}
 		loc = ((v1_x * 10) + v1_y);
 		current_destination = ftos(loc);
@@ -262,13 +262,13 @@ float(float start, float end) ClearPath =
 	step = 0;
 	if ((endy > starty))
 	{
-		step = SPAWN_CRUCIFIED;
+		step = 1;
 	}
 	else
 	{
 		if ((endy < starty))
 		{
-			step = CONTENT_EMPTY;
+			step = -1;
 		}
 	}
 	if ((endx > startx))
@@ -1438,7 +1438,7 @@ float(entity ent, float loc, entity at_loc, float actual_move) CheckersValidMove
 			checkers_was_jump = TRUE;
 			ent.enemy = mid;
 		}
-		return (SPAWNFLAG_LASER);
+		return (2);
 	}
 	if (actual_move)
 	{
@@ -2894,7 +2894,7 @@ float(entity ent, float loc, entity at_loc, float actual_move) CheckValidMove =
 	newy = GetY(loc);
 	xchange = (newx - oldx);
 	ychange = (newy - oldy);
-	if (((((newx == 0) || (newy == 0)) || (newx == TE_LIGHTNING3)) || (newy == TE_LIGHTNING3)))
+	if (((((newx == 0) || (newy == 0)) || (newx == 9)) || (newy == 9)))
 	{
 		return (0);
 	}
@@ -2910,25 +2910,25 @@ float(entity ent, float loc, entity at_loc, float actual_move) CheckValidMove =
 		{
 			if ((newx != oldx))
 			{
-				if (((fabs((newx - oldx)) == SPAWN_CRUCIFIED) && ((oldy - newy) == SPAWN_CRUCIFIED)))
+				if (((fabs((newx - oldx)) == 1) && ((oldy - newy) == 1)))
 				{
 					pawning_loc = ((newx * 10) + oldy);
 					pawning_ent = EntityAtLoc(pawning_loc);
-					if ((((((newy == AS_MELEE) && (at_loc == world)) && (pawning_ent != world)) && (pawning_ent.owner == ent.owner.opponent)) && (pawning_ent == current_turn.opponent.last_moved)))
+					if ((((((newy == 3) && (at_loc == world)) && (pawning_ent != world)) && (pawning_ent.owner == ent.owner.opponent)) && (pawning_ent == current_turn.opponent.last_moved)))
 					{
 						pawning_enemy = pawning_ent;
 						en_passant_flag = TRUE;
-						return (SPAWNFLAG_LASER);
+						return (2);
 					}
 					else
 					{
-						return (((at_loc != world) * SPAWNFLAG_LASER));
+						return (((at_loc != world) * 2));
 					}
 				}
 			}
 			else
 			{
-				if ((((oldy - newy) == SPAWN_CRUCIFIED) || ((((oldy - newy) == SPAWNFLAG_LASER) && !ent.hasmoved) && ClearPath(ent.location, loc))))
+				if ((((oldy - newy) == 1) || ((((oldy - newy) == 2) && !ent.hasmoved) && ClearPath(ent.location, loc))))
 				{
 					return ((at_loc == world));
 				}
@@ -2938,25 +2938,25 @@ float(entity ent, float loc, entity at_loc, float actual_move) CheckValidMove =
 		{
 			if ((newx != oldx))
 			{
-				if (((fabs((newx - oldx)) == SPAWN_CRUCIFIED) && ((oldy - newy) == CONTENT_EMPTY)))
+				if (((fabs((newx - oldx)) == 1) && ((oldy - newy) == -1)))
 				{
 					pawning_loc = ((newx * 10) + oldy);
 					pawning_ent = EntityAtLoc(pawning_loc);
-					if ((((((newy == TE_LIGHTNING2) && (at_loc == world)) && (pawning_ent != world)) && (pawning_ent.owner == ent.owner.opponent)) && (pawning_ent == current_turn.opponent.last_moved)))
+					if ((((((newy == 6) && (at_loc == world)) && (pawning_ent != world)) && (pawning_ent.owner == ent.owner.opponent)) && (pawning_ent == current_turn.opponent.last_moved)))
 					{
 						pawning_enemy = pawning_ent;
 						en_passant_flag = TRUE;
-						return (SPAWNFLAG_LASER);
+						return (2);
 					}
 					else
 					{
-						return (((at_loc != world) * SPAWNFLAG_LASER));
+						return (((at_loc != world) * 2));
 					}
 				}
 			}
 			else
 			{
-				if ((((oldy - newy) == CONTENT_EMPTY) || ((((oldy - newy) == -2) && !ent.hasmoved) && ClearPath(ent.location, loc))))
+				if ((((oldy - newy) == -1) || ((((oldy - newy) == -2) && !ent.hasmoved) && ClearPath(ent.location, loc))))
 				{
 					return ((at_loc == world));
 				}
@@ -2971,7 +2971,7 @@ float(entity ent, float loc, entity at_loc, float actual_move) CheckValidMove =
 			{
 				if (ClearPath(ent.location, loc))
 				{
-					return (((at_loc != world) + SPAWN_CRUCIFIED));
+					return (((at_loc != world) + 1));
 				}
 				else
 				{
@@ -2987,9 +2987,9 @@ float(entity ent, float loc, entity at_loc, float actual_move) CheckValidMove =
 		{
 			if ((ent.classname == "chess_knight"))
 			{
-				if ((((fabs((newx - oldx)) == SPAWNFLAG_LASER) && (fabs((newy - oldy)) == SPAWN_CRUCIFIED)) || ((fabs((newx - oldx)) == SPAWN_CRUCIFIED) && (fabs((newy - oldy)) == SPAWNFLAG_LASER))))
+				if ((((fabs((newx - oldx)) == 2) && (fabs((newy - oldy)) == 1)) || ((fabs((newx - oldx)) == 1) && (fabs((newy - oldy)) == 2))))
 				{
-					return (((at_loc != world) + SPAWN_CRUCIFIED));
+					return (((at_loc != world) + 1));
 				}
 				else
 				{
@@ -3011,7 +3011,7 @@ float(entity ent, float loc, entity at_loc, float actual_move) CheckValidMove =
 					}
 					if (valid)
 					{
-						return (((at_loc != world) + SPAWN_CRUCIFIED));
+						return (((at_loc != world) + 1));
 					}
 					else
 					{
@@ -3033,7 +3033,7 @@ float(entity ent, float loc, entity at_loc, float actual_move) CheckValidMove =
 						}
 						if (valid)
 						{
-							return (((at_loc != world) + SPAWN_CRUCIFIED));
+							return (((at_loc != world) + 1));
 						}
 						else
 						{
@@ -3044,27 +3044,27 @@ float(entity ent, float loc, entity at_loc, float actual_move) CheckValidMove =
 					{
 						if ((ent.classname == "chess_king"))
 						{
-							if (((fabs((newx - oldx)) <= SPAWN_CRUCIFIED) && (fabs((newy - oldy)) <= SPAWN_CRUCIFIED)))
+							if (((fabs((newx - oldx)) <= 1) && (fabs((newy - oldy)) <= 1)))
 							{
-								return (((at_loc != world) + SPAWN_CRUCIFIED));
+								return (((at_loc != world) + 1));
 							}
 							else
 							{
 								if ((!ent.hasmoved && (oldy == newy)))
 								{
-									if ((fabs(xchange) == SPAWNFLAG_LASER))
+									if ((fabs(xchange) == 2))
 									{
 										if (!actual_move)
 											return (0);
 										if ((newx < oldx))
 										{
 											castle_loc = (10 + GetY(ent.location));
-											castle_destination = ((oldx - SPAWN_CRUCIFIED) * 10);
+											castle_destination = ((oldx - 1) * 10);
 										}
 										else
 										{
 											castle_loc = (80 + GetY(ent.location));
-											castle_destination = ((oldx + SPAWN_CRUCIFIED) * 10);
+											castle_destination = ((oldx + 1) * 10);
 										}
 										castle = EntityAtLoc(castle_loc);
 										if ((((castle.classname == "chess_rook") && !castle.hasmoved) && ClearPath(castle.location, current_selected.location)))
@@ -3072,7 +3072,7 @@ float(entity ent, float loc, entity at_loc, float actual_move) CheckValidMove =
 											castle_to_move = castle;
 											castle_destination = (castle_destination + GetY(ent.location));
 											king_castle_move_flag = TRUE;
-											return (SPAWN_CRUCIFIED);
+											return (1);
 										}
 									}
 								}
@@ -3125,7 +3125,7 @@ entity(float loc) EntityAtLoc =
 			{
 				return (eal_trav);
 			}
-			runcount = (runcount + SPAWN_CRUCIFIED);
+			runcount = (runcount + 1);
 			if ((runcount >= 99))
 			{
 				bprint("E@Loc: Emergency runaway abort\n");
@@ -3144,7 +3144,7 @@ entity(float loc) EntityAtLoc =
 			{
 				return (eal_trav);
 			}
-			runcount = (runcount + SPAWN_CRUCIFIED);
+			runcount = (runcount + 1);
 			if ((runcount >= 99))
 			{
 				bprint("E@Loc: Emergency runaway abort\n");
@@ -3170,26 +3170,26 @@ void() random_pawn_speech =
 {
 	local float rnd;
 
-	rnd = (random() * SECRET_1ST_DOWN);
-	if ((rnd < SPAWN_CRUCIFIED))
+	rnd = (random() * 4);
+	if ((rnd < 1))
 	{
 		mystuffcmd(current_turn, "play voice/pawn/hwhat2.wav\n");
 	}
 	else
 	{
-		if ((rnd < SPAWNFLAG_LASER))
+		if ((rnd < 2))
 		{
 			mystuffcmd(current_turn, "play voice/pawn/hwhat3.wav\n");
 		}
 		else
 		{
-			if ((rnd < AS_MELEE))
+			if ((rnd < 3))
 			{
 				mystuffcmd(current_turn, "play voice/pawn/hwhat4.wav\n");
 			}
 			else
 			{
-				if ((rnd < SECRET_1ST_DOWN))
+				if ((rnd < 4))
 				{
 					mystuffcmd(current_turn, "play voice/pawn/hwhat5.wav\n");
 				}
@@ -3202,14 +3202,14 @@ void() random_scrag_speech =
 {
 	local float rnd;
 
-	rnd = (random() * SPAWNFLAG_LASER);
-	if ((rnd < SPAWN_CRUCIFIED))
+	rnd = (random() * 2);
+	if ((rnd < 1))
 	{
 		mystuffcmd(current_turn, "play wizard/widle1.wav\n");
 	}
 	else
 	{
-		if ((rnd < SPAWNFLAG_LASER))
+		if ((rnd < 2))
 		{
 			mystuffcmd(current_turn, "play wizard/widle2.wav\n");
 		}
@@ -3220,14 +3220,14 @@ void() random_king_speech =
 {
 	local float rnd;
 
-	rnd = (random() * SPAWNFLAG_LASER);
-	if ((rnd < SPAWN_CRUCIFIED))
+	rnd = (random() * 2);
+	if ((rnd < 1))
 	{
 		mystuffcmd(current_turn, "play zombie/z_idle1.wav\n");
 	}
 	else
 	{
-		if ((rnd < SPAWNFLAG_LASER))
+		if ((rnd < 2))
 		{
 			mystuffcmd(current_turn, "play zombie/z_idle.wav\n");
 		}
@@ -3238,14 +3238,14 @@ void() random_fiend_speech =
 {
 	local float rnd;
 
-	rnd = (random() * SPAWNFLAG_LASER);
-	if ((rnd < SPAWN_CRUCIFIED))
+	rnd = (random() * 2);
+	if ((rnd < 1))
 	{
 		mystuffcmd(current_turn, "play demon/idle1.wav\n");
 	}
 	else
 	{
-		if ((rnd < SPAWNFLAG_LASER))
+		if ((rnd < 2))
 		{
 			mystuffcmd(current_turn, "play demon/dpain1.wav\n");
 		}
@@ -3256,20 +3256,20 @@ void() random_bishop_speech =
 {
 	local float rnd;
 
-	rnd = (random() * AS_MELEE);
-	if ((rnd < SPAWN_CRUCIFIED))
+	rnd = (random() * 3);
+	if ((rnd < 1))
 	{
 		mystuffcmd(current_turn, "play voice/bishop/tuwhat1.wav\n");
 	}
 	else
 	{
-		if ((rnd < SPAWNFLAG_LASER))
+		if ((rnd < 2))
 		{
 			mystuffcmd(current_turn, "play voice/bishop/tuwhat2.wav\n");
 		}
 		else
 		{
-			if ((rnd < AS_MELEE))
+			if ((rnd < 3))
 			{
 				mystuffcmd(current_turn, "play voice/bishop/tuwhat3.wav\n");
 			}
@@ -3281,44 +3281,44 @@ void() random_rook_speech =
 {
 	local float rnd;
 
-	rnd = (random() * TE_WIZSPIKE);
-	if ((rnd < SPAWN_CRUCIFIED))
+	rnd = (random() * 7);
+	if ((rnd < 1))
 	{
 		mystuffcmd(current_turn, "play voice/rook/pissed1.wav\n");
 	}
 	else
 	{
-		if ((rnd < SPAWNFLAG_LASER))
+		if ((rnd < 2))
 		{
 			mystuffcmd(current_turn, "play voice/rook/ready.wav\n");
 		}
 		else
 		{
-			if ((rnd < AS_MELEE))
+			if ((rnd < 3))
 			{
 				mystuffcmd(current_turn, "play voice/rook/what1.wav\n");
 			}
 			else
 			{
-				if ((rnd < SECRET_1ST_DOWN))
+				if ((rnd < 4))
 				{
 					mystuffcmd(current_turn, "play voice/rook/what2.wav\n");
 				}
 				else
 				{
-					if ((rnd < TE_LIGHTNING1))
+					if ((rnd < 5))
 					{
 						mystuffcmd(current_turn, "play voice/rook/what3.wav\n");
 					}
 					else
 					{
-						if ((rnd < TE_LIGHTNING2))
+						if ((rnd < 6))
 						{
 							mystuffcmd(current_turn, "play voice/rook/what4.wav\n");
 						}
 						else
 						{
-							if ((rnd < TE_WIZSPIKE))
+							if ((rnd < 7))
 							{
 								mystuffcmd(current_turn, "play voice/rook/what5.wav\n");
 							}
@@ -3429,7 +3429,7 @@ float(entity ent, float loc, float actual_move) CanMove =
 		}
 		return (FALSE);
 	}
-	if (((result == SPAWNFLAG_LASER) && !game_checkers))
+	if (((result == 2) && !game_checkers))
 	{
 		if (actual_move)
 		{
@@ -3444,8 +3444,8 @@ float(entity ent, float loc, float actual_move) CanMove =
 			at_loc.enemy = ent;
 			at_loc.think = FoundTarget;
 			at_loc.nextthink = (time + 0.1);
-			ent.owner.skin = SPAWN_CRUCIFIED;
-			at_loc.owner.skin = SPAWNFLAG_LASER;
+			ent.owner.skin = 1;
+			at_loc.owner.skin = 2;
 		}
 	}
 	if (actual_move)
@@ -3462,7 +3462,7 @@ vector(float loc) LocationToVector =
 	dest_org_y = GetY(loc);
 	dest_org_x = GetX(loc);
 	dest_org_z = 0;
-	dest_org = (dest_org * IT_LIGHTNING);
+	dest_org = (dest_org * 64);
 	dest_org = (((dest_org - '256 256 0') - '32 32 0') - (VEC_HULL_MIN_z * '0 0 1'));
 	return (dest_org);
 };
@@ -3706,20 +3706,20 @@ void() ProcessSelection =
 								}
 								else
 								{
-									rnd = (random() * AS_MELEE);
-									if ((rnd < SPAWN_CRUCIFIED))
+									rnd = (random() * 3);
+									if ((rnd < 1))
 									{
 										mystuffcmd(current_turn, "play voice/bishop/tuyessr1.wav\n");
 									}
 									else
 									{
-										if ((rnd < SPAWNFLAG_LASER))
+										if ((rnd < 2))
 										{
 											mystuffcmd(current_turn, "play voice/bishop/tuyessr2.wav\n");
 										}
 										else
 										{
-											if ((rnd < AS_MELEE))
+											if ((rnd < 3))
 											{
 												mystuffcmd(current_turn, "play voice/bishop/tuyessr3.wav\n");
 											}
@@ -3742,20 +3742,20 @@ void() ProcessSelection =
 							{
 								if (secret_monsters)
 								{
-									rnd = (random() * AS_MELEE);
-									if ((rnd < SPAWN_CRUCIFIED))
+									rnd = (random() * 3);
+									if ((rnd < 1))
 									{
 										mystuffcmd(current_turn, "play voice/bishop/tuyessr1.wav\n");
 									}
 									else
 									{
-										if ((rnd < SPAWNFLAG_LASER))
+										if ((rnd < 2))
 										{
 											mystuffcmd(current_turn, "play voice/bishop/tuyessr2.wav\n");
 										}
 										else
 										{
-											if ((rnd < AS_MELEE))
+											if ((rnd < 3))
 											{
 												mystuffcmd(current_turn, "play voice/bishop/tuyessr3.wav\n");
 											}
@@ -3764,26 +3764,26 @@ void() ProcessSelection =
 								}
 								else
 								{
-									rnd = (random() * SECRET_1ST_DOWN);
-									if ((rnd < SPAWN_CRUCIFIED))
+									rnd = (random() * 4);
+									if ((rnd < 1))
 									{
 										mystuffcmd(current_turn, "play voice/rook/yessir1.wav\n");
 									}
 									else
 									{
-										if ((rnd < SPAWNFLAG_LASER))
+										if ((rnd < 2))
 										{
 											mystuffcmd(current_turn, "play voice/rook/yessir2.wav\n");
 										}
 										else
 										{
-											if ((rnd < AS_MELEE))
+											if ((rnd < 3))
 											{
 												mystuffcmd(current_turn, "play voice/rook/yessir3.wav\n");
 											}
 											else
 											{
-												if ((rnd < SECRET_1ST_DOWN))
+												if ((rnd < 4))
 												{
 													mystuffcmd(current_turn, "play voice/rook/yessir4.wav\n");
 												}
@@ -3800,14 +3800,14 @@ void() ProcessSelection =
 								}
 								else
 								{
-									rnd = (random() * SPAWNFLAG_LASER);
-									if ((rnd < SPAWN_CRUCIFIED))
+									rnd = (random() * 2);
+									if ((rnd < 1))
 									{
 										mystuffcmd(current_turn, "play shambler/melee1.wav\n");
 									}
 									else
 									{
-										if ((rnd < SPAWNFLAG_LASER))
+										if ((rnd < 2))
 										{
 											mystuffcmd(current_turn, "play shambler/melee2.wav\n");
 										}
@@ -3816,14 +3816,14 @@ void() ProcessSelection =
 							}
 							if ((current_selected.classname == "chess_king"))
 							{
-								rnd = (random() * SPAWNFLAG_LASER);
-								if ((rnd < SPAWN_CRUCIFIED))
+								rnd = (random() * 2);
+								if ((rnd < 1))
 								{
 									mystuffcmd(current_turn, "play zombie/z_pain1.wav\n");
 								}
 								else
 								{
-									if ((rnd < SPAWNFLAG_LASER))
+									if ((rnd < 2))
 									{
 										mystuffcmd(current_turn, "play zombie/z_pain.wav\n");
 									}
@@ -3867,7 +3867,7 @@ void() ProcessSelection =
 					{
 						if ((current_selected.chess_team == "white"))
 						{
-							movenum = (movenum + SPAWN_CRUCIFIED);
+							movenum = (movenum + 1);
 						}
 						bprint("** ");
 						current_selected.location_str = ftos(movenum);
@@ -3879,7 +3879,7 @@ void() ProcessSelection =
 						if ((king_castle_move_flag == TRUE))
 						{
 							bprint(": O-O");
-							if ((GetX(current_dest_int) == AS_MELEE))
+							if ((GetX(current_dest_int) == 3))
 							{
 								bprint("-O");
 							}
@@ -3889,30 +3889,30 @@ void() ProcessSelection =
 						{
 							bprint(": [");
 							locx = GetX(current_selected.location);
-							if ((locx <= SECRET_1ST_DOWN))
+							if ((locx <= 4))
 							{
 								bprint("Q");
 							}
 							else
 							{
-								if ((locx >= TE_LIGHTNING1))
+								if ((locx >= 5))
 								{
 									bprint("K");
 								}
 							}
-							if (((locx == SPAWN_CRUCIFIED) || (locx == 8)))
+							if (((locx == 1) || (locx == 8)))
 							{
 								bprint("R");
 							}
 							else
 							{
-								if (((locx == SPAWNFLAG_LASER) || (locx == TE_WIZSPIKE)))
+								if (((locx == 2) || (locx == 7)))
 								{
 									bprint("Kt");
 								}
 								else
 								{
-									if (((locx == AS_MELEE) || (locx == TE_LIGHTNING2)))
+									if (((locx == 3) || (locx == 6)))
 									{
 										bprint("B");
 									}
@@ -3924,7 +3924,7 @@ void() ProcessSelection =
 							}
 							else
 							{
-								locy = (TE_LIGHTNING3 - GetY(current_selected.location));
+								locy = (9 - GetY(current_selected.location));
 							}
 							current_selected.location_str = ftos(locy);
 							bprint(current_selected.location_str);
@@ -4018,30 +4018,30 @@ void() ProcessSelection =
 								bprint(" [");
 							}
 							locx = GetX(current_dest_int);
-							if ((locx <= SECRET_1ST_DOWN))
+							if ((locx <= 4))
 							{
 								bprint("Q");
 							}
 							else
 							{
-								if ((locx >= TE_LIGHTNING1))
+								if ((locx >= 5))
 								{
 									bprint("K");
 								}
 							}
-							if (((locx == SPAWN_CRUCIFIED) || (locx == 8)))
+							if (((locx == 1) || (locx == 8)))
 							{
 								bprint("R");
 							}
 							else
 							{
-								if (((locx == SPAWNFLAG_LASER) || (locx == TE_WIZSPIKE)))
+								if (((locx == 2) || (locx == 7)))
 								{
 									bprint("Kt");
 								}
 								else
 								{
-									if (((locx == AS_MELEE) || (locx == TE_LIGHTNING2)))
+									if (((locx == 3) || (locx == 6)))
 									{
 										bprint("B");
 									}
@@ -4053,7 +4053,7 @@ void() ProcessSelection =
 							}
 							else
 							{
-								locy = (TE_LIGHTNING3 - GetY(current_dest_int));
+								locy = (9 - GetY(current_dest_int));
 							}
 							current_selected.location_str = ftos(locy);
 							bprint(current_selected.location_str);
@@ -4094,7 +4094,7 @@ void(entity client) WalkToDest =
 void() message_think =
 {
 	mycentreprint(message_target, message_text);
-	self.nextthink = (time + SPAWN_CRUCIFIED);
+	self.nextthink = (time + 1);
 };
 
 void() welcome_mesg =
@@ -4103,7 +4103,7 @@ void() welcome_mesg =
 
 	oldent = self;
 	self = oldent.owner;
-	self.lastmarked = SPAWN_CRUCIFIED;
+	self.lastmarked = 1;
 	self.marker1 = self.origin;
 	self.marker1a = self.v_angle;
 	self = oldent;
@@ -4181,7 +4181,7 @@ void() become_queen =
 	toent = spawn();
 	setmodel(toent, "progs/null.mdl");
 	toent.think = Promotion_TimeOut;
-	toent.nextthink = (time + SVC_INTERMISSION);
+	toent.nextthink = (time + 30);
 };
 
 entity(entity own) get_king =
@@ -4252,7 +4252,7 @@ void() CheckCheckersGameOver =
 	if ((winner != world))
 	{
 		mycentreprint(winner, "YOU HAVE WON!");
-		winner.skin = SPAWN_CRUCIFIED;
+		winner.skin = 1;
 	}
 	if ((loser != world))
 	{
@@ -4294,7 +4294,7 @@ void() next_turn =
 		}
 		if (ChessInCheck(side_to_move))
 		{
-			sound(side_to_move, CHAN_AUTO, "voice/check.wav", SPAWN_CRUCIFIED, ATTN_NONE);
+			sound(side_to_move, CHAN_AUTO, "voice/check.wav", 1, ATTN_NONE);
 			bprint(side_to_move.netname);
 			bprint(" is in check\n");
 		}
@@ -4393,11 +4393,11 @@ void(entity side_to_move, entity winner) ChessFinishNoLegalMoves =
 	if (checkmate)
 	{
 		ralcheckmate = TRUE;
-		sound(winner, CHAN_AUTO, "voice/chckmate.wav", SPAWN_CRUCIFIED, ATTN_NONE);
+		sound(winner, CHAN_AUTO, "voice/chckmate.wav", 1, ATTN_NONE);
 		bprint("** Checkmate: ");
 		bprint(winner.netname);
 		bprint(" wins\n");
-		winner.skin = SPAWN_CRUCIFIED;
+		winner.skin = 1;
 		side_to_move.skin = 0;
 	}
 	else
@@ -4507,7 +4507,7 @@ void() CheckGameOver =
 	{
 		self.health = -10;
 		king_dead = TRUE;
-		sound(self, CHAN_AUTO, "boss1/death.wav", SPAWN_CRUCIFIED, ATTN_NONE);
+		sound(self, CHAN_AUTO, "boss1/death.wav", 1, ATTN_NONE);
 		action_flag = TRUE;
 		found = FALSE;
 		e1trav = find(world, chess_team, "white");
@@ -4605,7 +4605,7 @@ void() CheckGameOver =
 			if ((self.owner.opponent.flags & FL_CLIENT))
 			{
 				mycentreprint(self.owner.opponent, "YOU HAVE WON!");
-				self.owner.opponent.skin = SPAWN_CRUCIFIED;
+				self.owner.opponent.skin = 1;
 			}
 			if ((self.owner.flags & FL_CLIENT))
 			{
@@ -4620,7 +4620,7 @@ void(entity plyr) UpdateMonsterColors =
 {
 	local entity trav;
 
-	if ((cvar("coop") != AS_MELEE))
+	if ((cvar("coop") != 3))
 	{
 		return;
 	}

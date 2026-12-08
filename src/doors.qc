@@ -161,7 +161,7 @@ void() door_touch =
 	{
 		return;
 	}
-	self.owner.attack_finished = (time + WEAPON_ROCKET);
+	self.owner.attack_finished = (time + 2);
 	if ((self.owner.message != ""))
 	{
 		centerprint(other, self.owner.message);
@@ -175,7 +175,7 @@ void() door_touch =
 	{
 		if ((self.owner.items == IT_KEY1))
 		{
-			if ((world.worldtype == WEAPON_ROCKET))
+			if ((world.worldtype == 2))
 			{
 				centerprint(other, "You need the silver keycard");
 				sound(self, CHAN_VOICE, self.noise3, 1, ATTN_NORM);
@@ -199,7 +199,7 @@ void() door_touch =
 		}
 		else
 		{
-			if ((world.worldtype == WEAPON_ROCKET))
+			if ((world.worldtype == 2))
 			{
 				centerprint(other, "You need the gold keycard");
 				sound(self, CHAN_VOICE, self.noise3, 1, ATTN_NORM);
@@ -391,7 +391,7 @@ void() func_door =
 		}
 		else
 		{
-			if ((world.worldtype == WEAPON_ROCKET))
+			if ((world.worldtype == 2))
 			{
 				precache_sound("doors/basetry.wav");
 				precache_sound("doors/baseuse.wav");
@@ -418,21 +418,21 @@ void() func_door =
 		self.noise1 = "doors/drclos4.wav";
 		self.noise2 = "doors/doormv1.wav";
 	}
-	if ((self.sounds == WEAPON_ROCKET))
+	if ((self.sounds == 2))
 	{
 		precache_sound("doors/hydro1.wav");
 		precache_sound("doors/hydro2.wav");
 		self.noise2 = "doors/hydro1.wav";
 		self.noise1 = "doors/hydro2.wav";
 	}
-	if ((self.sounds == AS_MELEE))
+	if ((self.sounds == 3))
 	{
 		precache_sound("doors/stndr1.wav");
 		precache_sound("doors/stndr2.wav");
 		self.noise2 = "doors/stndr1.wav";
 		self.noise1 = "doors/stndr2.wav";
 	}
-	if ((self.sounds == DOOR_DONT_LINK))
+	if ((self.sounds == 4))
 	{
 		precache_sound("doors/ddoor1.wav");
 		precache_sound("doors/ddoor2.wav");
@@ -462,15 +462,15 @@ void() func_door =
 	}
 	if (!self.wait)
 	{
-		self.wait = AS_MELEE;
+		self.wait = 3;
 	}
 	if (!self.lip)
 	{
-		self.lip = DOOR_GOLD_KEY;
+		self.lip = 8;
 	}
 	if (!self.dmg)
 	{
-		self.dmg = WEAPON_ROCKET;
+		self.dmg = 2;
 	}
 	self.pos1 = self.origin;
 	self.pos2 = (self.pos1 + (self.movedir * (fabs((self.movedir * self.size)) - self.lip)));
@@ -488,7 +488,7 @@ void() func_door =
 	}
 	if (self.items)
 	{
-		self.wait = CONTENT_EMPTY;
+		self.wait = -1;
 	}
 	self.touch = door_touch;
 	self.think = LinkDoors;
@@ -640,7 +640,7 @@ void() secret_touch =
 	{
 		return;
 	}
-	self.attack_finished = (time + WEAPON_ROCKET);
+	self.attack_finished = (time + 2);
 	if (self.message)
 	{
 		centerprint(other, self.message);
@@ -652,7 +652,7 @@ void() func_door_secret =
 {
 	if ((self.sounds == 0))
 	{
-		self.sounds = AS_MELEE;
+		self.sounds = 3;
 	}
 	if ((self.sounds == 1))
 	{
@@ -663,7 +663,7 @@ void() func_door_secret =
 		self.noise2 = "doors/winch2.wav";
 		self.noise3 = "doors/drclos4.wav";
 	}
-	if ((self.sounds == WEAPON_ROCKET))
+	if ((self.sounds == 2))
 	{
 		precache_sound("doors/airdoor1.wav");
 		precache_sound("doors/airdoor2.wav");
@@ -671,7 +671,7 @@ void() func_door_secret =
 		self.noise1 = "doors/airdoor2.wav";
 		self.noise3 = "doors/airdoor2.wav";
 	}
-	if ((self.sounds == AS_MELEE))
+	if ((self.sounds == 3))
 	{
 		precache_sound("doors/basesec1.wav");
 		precache_sound("doors/basesec2.wav");
@@ -681,7 +681,7 @@ void() func_door_secret =
 	}
 	if (!self.dmg)
 	{
-		self.dmg = WEAPON_ROCKET;
+		self.dmg = 2;
 	}
 	self.mangle = self.angles;
 	self.angles = '0 0 0';
@@ -704,6 +704,6 @@ void() func_door_secret =
 	self.oldorigin = self.origin;
 	if (!self.wait)
 	{
-		self.wait = TE_LIGHTNING1;
+		self.wait = 5;
 	}
 };

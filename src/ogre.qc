@@ -78,18 +78,18 @@ void(float side) chainsaw =
 	{
 		return;
 	}
-	ldmg = (((random() + random()) + random()) * DOOR_DONT_LINK);
+	ldmg = (((random() + random()) + random()) * 4);
 	T_Damage(self.enemy, self, self, ldmg);
 	if (side)
 	{
 		makevectors(self.angles);
 		if ((side == 1))
 		{
-			SpawnMeatSpray((self.origin + (v_forward * SECRET_YES_SHOOT)), ((crandom() * 100) * v_right));
+			SpawnMeatSpray((self.origin + (v_forward * 16)), ((crandom() * 100) * v_right));
 		}
 		else
 		{
-			SpawnMeatSpray((self.origin + (v_forward * SECRET_YES_SHOOT)), (side * v_right));
+			SpawnMeatSpray((self.origin + (v_forward * 16)), (side * v_right));
 		}
 	}
 };
@@ -141,91 +141,91 @@ void() ogre_stand9 = [ 8, ogre_stand1 ]
 
 void() ogre_walk1 = [ 9, ogre_walk2 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() ogre_walk2 = [ 10, ogre_walk3 ]
 {
-	ai_walk(WEAPON_ROCKET);
+	ai_walk(2);
 };
 
 void() ogre_walk3 = [ 11, ogre_walk4 ]
 {
-	ai_walk(WEAPON_ROCKET);
+	ai_walk(2);
 };
 
 void() ogre_walk4 = [ 12, ogre_walk5 ]
 {
-	ai_walk(WEAPON_ROCKET);
+	ai_walk(2);
 };
 
 void() ogre_walk5 = [ 13, ogre_walk6 ]
 {
-	ai_walk(WEAPON_ROCKET);
+	ai_walk(2);
 };
 
 void() ogre_walk6 = [ 14, ogre_walk7 ]
 {
-	ai_walk(TE_LIGHTNING1);
+	ai_walk(5);
 	if ((random() < 0.1))
 	{
-		sound(self, CHAN_VOICE, "ogre/ogdrag.wav", SPAWNFLAG_SUPERSPIKE, ATTN_IDLE);
+		sound(self, CHAN_VOICE, "ogre/ogdrag.wav", 1, ATTN_IDLE);
 	}
 };
 
 void() ogre_walk7 = [ 15, ogre_walk8 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() ogre_walk8 = [ 16, ogre_walk9 ]
 {
-	ai_walk(WEAPON_ROCKET);
+	ai_walk(2);
 };
 
 void() ogre_walk9 = [ 17, ogre_walk10 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() ogre_walk10 = [ 18, ogre_walk11 ]
 {
-	ai_walk(SPAWNFLAG_SUPERSPIKE);
+	ai_walk(1);
 };
 
 void() ogre_walk11 = [ 19, ogre_walk12 ]
 {
-	ai_walk(WEAPON_ROCKET);
+	ai_walk(2);
 };
 
 void() ogre_walk12 = [ 20, ogre_walk13 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() ogre_walk13 = [ 21, ogre_walk14 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() ogre_walk14 = [ 22, ogre_walk15 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() ogre_walk15 = [ 23, ogre_walk16 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() ogre_walk16 = [ 24, ogre_walk1 ]
 {
-	ai_walk(DOOR_DONT_LINK);
+	ai_walk(4);
 };
 
 void() ogre_run1 = [ 25, ogre_run2 ]
 {
-	ai_run(TE_LIGHTNING3);
+	ai_run(9);
 };
 
 void() ogre_run2 = [ 26, ogre_run3 ]
@@ -245,12 +245,12 @@ void() ogre_run4 = [ 28, ogre_run5 ]
 
 void() ogre_run5 = [ 29, ogre_run6 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() ogre_run6 = [ 30, ogre_run7 ]
 {
-	ai_run(DOOR_DONT_LINK);
+	ai_run(4);
 };
 
 void() ogre_run7 = [ 31, ogre_run8 ]
@@ -265,18 +265,18 @@ void() ogre_run8 = [ 32, ogre_run1 ]
 
 void() ogre_swing1 = [ 33, ogre_swing2 ]
 {
-	ai_charge(TE_TELEPORT);
-	sound(self, CHAN_WEAPON, "ogre/ogsawatk.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	ai_charge(11);
+	sound(self, CHAN_WEAPON, "ogre/ogsawatk.wav", 1, ATTN_NORM);
 };
 
 void() ogre_swing2 = [ 34, ogre_swing3 ]
 {
-	ai_charge(SPAWNFLAG_SUPERSPIKE);
+	ai_charge(1);
 };
 
 void() ogre_swing3 = [ 35, ogre_swing4 ]
 {
-	ai_charge(DOOR_DONT_LINK);
+	ai_charge(4);
 };
 
 void() ogre_swing4 = [ 36, ogre_swing5 ]
@@ -286,7 +286,7 @@ void() ogre_swing4 = [ 36, ogre_swing5 ]
 
 void() ogre_swing5 = [ 37, ogre_swing6 ]
 {
-	ai_charge(TE_LIGHTNING3);
+	ai_charge(9);
 	chainsaw(0);
 	self.angles_y = (self.angles_y + (random() * 25));
 };
@@ -329,7 +329,7 @@ void() ogre_swing11 = [ 43, ogre_swing12 ]
 
 void() ogre_swing12 = [ 44, ogre_swing13 ]
 {
-	ai_charge(AS_MELEE);
+	ai_charge(3);
 };
 
 void() ogre_swing13 = [ 45, ogre_swing14 ]
@@ -339,13 +339,13 @@ void() ogre_swing13 = [ 45, ogre_swing14 ]
 
 void() ogre_swing14 = [ 46, ogre_run1 ]
 {
-	ai_charge(TE_LIGHTNING3);
+	ai_charge(9);
 };
 
 void() ogre_smash1 = [ 47, ogre_smash2 ]
 {
-	ai_charge(TE_LIGHTNING2);
-	sound(self, CHAN_WEAPON, "ogre/ogsawatk.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	ai_charge(6);
+	sound(self, CHAN_WEAPON, "ogre/ogsawatk.wav", 1, ATTN_NORM);
 };
 
 void() ogre_smash2 = [ 48, ogre_smash3 ]
@@ -360,23 +360,23 @@ void() ogre_smash3 = [ 49, ogre_smash4 ]
 
 void() ogre_smash4 = [ 50, ogre_smash5 ]
 {
-	ai_charge(SPAWNFLAG_SUPERSPIKE);
+	ai_charge(1);
 };
 
 void() ogre_smash5 = [ 51, ogre_smash6 ]
 {
-	ai_charge(DOOR_DONT_LINK);
+	ai_charge(4);
 };
 
 void() ogre_smash6 = [ 52, ogre_smash7 ]
 {
-	ai_charge(DOOR_DONT_LINK);
+	ai_charge(4);
 	chainsaw(0);
 };
 
 void() ogre_smash7 = [ 53, ogre_smash8 ]
 {
-	ai_charge(DOOR_DONT_LINK);
+	ai_charge(4);
 	chainsaw(0);
 };
 
@@ -394,12 +394,12 @@ void() ogre_smash9 = [ 55, ogre_smash10 ]
 
 void() ogre_smash10 = [ 56, ogre_smash11 ]
 {
-	chainsaw(SPAWNFLAG_SUPERSPIKE);
+	chainsaw(1);
 };
 
 void() ogre_smash11 = [ 57, ogre_smash12 ]
 {
-	ai_charge(SPAWNFLAG_LASER);
+	ai_charge(2);
 	chainsaw(0);
 	self.nextthink = (self.nextthink + (random() * 0.2));
 };
@@ -411,7 +411,7 @@ void() ogre_smash12 = [ 58, ogre_smash13 ]
 
 void() ogre_smash13 = [ 59, ogre_smash14 ]
 {
-	ai_charge(DOOR_DONT_LINK);
+	ai_charge(4);
 };
 
 void() ogre_smash14 = [ 60, ogre_run1 ]
@@ -522,12 +522,12 @@ void() ogre_paind2 = [ 82, ogre_paind3 ]
 
 void() ogre_paind3 = [ 83, ogre_paind4 ]
 {
-	ai_pain(TE_LIGHTNING3);
+	ai_pain(9);
 };
 
 void() ogre_paind4 = [ 84, ogre_paind5 ]
 {
-	ai_pain(DOOR_DONT_LINK);
+	ai_pain(4);
 };
 
 void() ogre_paind5 = [ 85, ogre_paind6 ]
@@ -589,12 +589,12 @@ void() ogre_paine2 = [ 98, ogre_paine3 ]
 
 void() ogre_paine3 = [ 99, ogre_paine4 ]
 {
-	ai_pain(TE_LIGHTNING3);
+	ai_pain(9);
 };
 
 void() ogre_paine4 = [ 100, ogre_paine5 ]
 {
-	ai_pain(DOOR_DONT_LINK);
+	ai_pain(4);
 };
 
 void() ogre_paine5 = [ 101, ogre_paine6 ]
@@ -649,38 +649,38 @@ void(entity attacker, float damage) ogre_pain =
 	{
 		return;
 	}
-	sound(self, CHAN_VOICE, "ogre/ogpain1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "ogre/ogpain1.wav", 1, ATTN_NORM);
 	r = random();
 	if ((r < 0.25))
 	{
 		ogre_pain1();
-		self.pain_finished = (time + SPAWNFLAG_SUPERSPIKE);
+		self.pain_finished = (time + 1);
 	}
 	else
 	{
 		if ((r < 0.5))
 		{
 			ogre_painb1();
-			self.pain_finished = (time + SPAWNFLAG_SUPERSPIKE);
+			self.pain_finished = (time + 1);
 		}
 		else
 		{
 			if ((r < 0.75))
 			{
 				ogre_painc1();
-				self.pain_finished = (time + SPAWNFLAG_SUPERSPIKE);
+				self.pain_finished = (time + 1);
 			}
 			else
 			{
 				if ((r < 0.88))
 				{
 					ogre_paind1();
-					self.pain_finished = (time + SPAWNFLAG_LASER);
+					self.pain_finished = (time + 2);
 				}
 				else
 				{
 					ogre_paine1();
-					self.pain_finished = (time + SPAWNFLAG_LASER);
+					self.pain_finished = (time + 2);
 				}
 			}
 		}
@@ -698,7 +698,7 @@ void() ogre_die2 = [ 113, ogre_die3 ]
 void() ogre_die3 = [ 114, ogre_die4 ]
 {
 	self.solid = SOLID_NOT;
-	self.ammo_rockets = SPAWNFLAG_LASER;
+	self.ammo_rockets = 2;
 };
 
 void() ogre_die4 = [ 115, ogre_die5 ]
@@ -756,28 +756,28 @@ void() ogre_bdie1 = [ 126, ogre_bdie2 ]
 
 void() ogre_bdie2 = [ 127, ogre_bdie3 ]
 {
-	ai_forward(TE_LIGHTNING1);
+	ai_forward(5);
 };
 
 void() ogre_bdie3 = [ 128, ogre_bdie4 ]
 {
 	self.solid = SOLID_NOT;
-	self.ammo_rockets = SPAWNFLAG_LASER;
+	self.ammo_rockets = 2;
 };
 
 void() ogre_bdie4 = [ 129, ogre_bdie5 ]
 {
-	ai_forward(SPAWNFLAG_SUPERSPIKE);
+	ai_forward(1);
 };
 
 void() ogre_bdie5 = [ 130, ogre_bdie6 ]
 {
-	ai_forward(AS_MELEE);
+	ai_forward(3);
 };
 
 void() ogre_bdie6 = [ 131, ogre_bdie7 ]
 {
-	ai_forward(TE_WIZSPIKE);
+	ai_forward(7);
 };
 
 void() ogre_bdie7 = [ 132, ogre_bdie8 ]
@@ -806,14 +806,14 @@ void() ogre_die =
 {
 	if ((self.health < -80))
 	{
-		sound(self, CHAN_VOICE, "player/udeath.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 		ThrowHead("progs/h_ogre.mdl", self.health);
 		ThrowGib("progs/gib3.mdl", self.health);
 		ThrowGib("progs/gib3.mdl", self.health);
 		ThrowGib("progs/gib3.mdl", self.health);
 		return;
 	}
-	sound(self, CHAN_VOICE, "ogre/ogdth.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "ogre/ogdth.wav", 1, ATTN_NORM);
 	if ((random() < 0.5))
 	{
 		ogre_die1();

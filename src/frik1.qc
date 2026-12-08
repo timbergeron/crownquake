@@ -11,7 +11,7 @@ void(void() thinkst) CheckRefire =
 void(float ox, vector dir) A_FireSpikes =
 {
 	makevectors(self.angles);
-	sound(self, CHAN_WEAPON, "weapons/rocket1i.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "weapons/rocket1i.wav", 1, ATTN_NORM);
 	self.attack_finished = (time + 0.2);
 	launch_spike(((self.origin + '0 0 16') + (v_right * ox)), dir);
 };
@@ -27,13 +27,13 @@ void() army_firenail =
 	dir = normalize((dir - self.origin));
 	if (self.lefty)
 	{
-		A_FireSpikes(SECRET_1ST_DOWN, dir);
+		A_FireSpikes(4, dir);
 		self.lefty = 0;
 	}
 	else
 	{
-		A_FireSpikes(CONTENT_SLIME, dir);
-		self.lefty = SPAWNFLAG_SUPERSPIKE;
+		A_FireSpikes(-4, dir);
+		self.lefty = 1;
 	}
 };
 
@@ -41,7 +41,7 @@ void(vector dir) A_FireRocket =
 {
 	local entity missile;
 
-	sound(self, CHAN_WEAPON, "weapons/sgun1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "weapons/sgun1.wav", 1, ATTN_NORM);
 	missile = spawn();
 	missile.owner = self;
 	missile.movetype = MOVETYPE_FLY;
@@ -50,7 +50,7 @@ void(vector dir) A_FireRocket =
 	missile.velocity = (dir * 1000);
 	missile.angles = vectoangles(missile.velocity);
 	missile.touch = T_MissileTouch;
-	missile.nextthink = (time + TE_LIGHTNING1);
+	missile.nextthink = (time + 5);
 	missile.think = SUB_Remove;
 	makevectors(self.angles);
 	setmodel(missile, "progs/missile.mdl");
@@ -100,127 +100,127 @@ void() army_stand8 = [ 7, army_stand1 ]
 
 void() army_walk1 = [ 90, army_walk2 ]
 {
-	ai_walk(SPAWNFLAG_SUPERSPIKE);
+	ai_walk(1);
 };
 
 void() army_walk2 = [ 91, army_walk3 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() army_walk3 = [ 92, army_walk4 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() army_walk4 = [ 93, army_walk5 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() army_walk5 = [ 94, army_walk6 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() army_walk6 = [ 95, army_walk7 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() army_walk7 = [ 96, army_walk8 ]
 {
-	ai_walk(TE_LIGHTNING1);
+	ai_walk(5);
 };
 
 void() army_walk8 = [ 97, army_walk9 ]
 {
-	ai_walk(TE_LIGHTNING1);
+	ai_walk(5);
 };
 
 void() army_walk9 = [ 98, army_walk10 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() army_walk10 = [ 99, army_walk11 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() army_walk11 = [ 100, army_walk12 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() army_walk12 = [ 101, army_walk13 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() army_walk13 = [ 102, army_walk14 ]
 {
-	ai_walk(SPAWNFLAG_SUPERSPIKE);
+	ai_walk(1);
 };
 
 void() army_walk14 = [ 103, army_walk15 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() army_walk15 = [ 104, army_walk16 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() army_walk16 = [ 105, army_walk17 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() army_walk17 = [ 106, army_walk18 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() army_walk18 = [ 107, army_walk19 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() army_walk19 = [ 108, army_walk20 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() army_walk20 = [ 109, army_walk21 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() army_walk21 = [ 110, army_walk22 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() army_walk22 = [ 111, army_walk23 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() army_walk23 = [ 112, army_walk24 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() army_walk24 = [ 113, army_walk1 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() army_run1 = [ 73, army_run2 ]
 {
-	ai_run(TE_TELEPORT);
+	ai_run(11);
 };
 
 void() army_run2 = [ 74, army_run3 ]
@@ -328,7 +328,7 @@ void() army_pain5 = [ 44, army_pain6 ]
 
 void() army_pain6 = [ 45, army_run1 ]
 {
-	ai_pain(SPAWNFLAG_SUPERSPIKE);
+	ai_pain(1);
 };
 
 void() army_painb1 = [ 46, army_painb2 ]
@@ -342,7 +342,7 @@ void() army_painb2 = [ 47, army_painb3 ]
 
 void() army_painb3 = [ 48, army_painb4 ]
 {
-	ai_painforward(TE_LIGHTNING3);
+	ai_painforward(9);
 };
 
 void() army_painb4 = [ 49, army_painb5 ]
@@ -379,7 +379,7 @@ void() army_painb11 = [ 56, army_painb12 ]
 
 void() army_painb12 = [ 57, army_painb13 ]
 {
-	ai_pain(SPAWNFLAG_LASER);
+	ai_pain(2);
 };
 
 void() army_painb13 = [ 58, army_painb14 ]
@@ -396,7 +396,7 @@ void() army_painc1 = [ 60, army_painc2 ]
 
 void() army_painc2 = [ 61, army_painc3 ]
 {
-	ai_pain(SPAWNFLAG_SUPERSPIKE);
+	ai_pain(1);
 };
 
 void() army_painc3 = [ 62, army_painc4 ]
@@ -409,12 +409,12 @@ void() army_painc4 = [ 63, army_painc5 ]
 
 void() army_painc5 = [ 64, army_painc6 ]
 {
-	ai_painforward(SPAWNFLAG_SUPERSPIKE);
+	ai_painforward(1);
 };
 
 void() army_painc6 = [ 65, army_painc7 ]
 {
-	ai_painforward(SPAWNFLAG_SUPERSPIKE);
+	ai_painforward(1);
 };
 
 void() army_painc7 = [ 66, army_painc8 ]
@@ -423,22 +423,22 @@ void() army_painc7 = [ 66, army_painc8 ]
 
 void() army_painc8 = [ 67, army_painc9 ]
 {
-	ai_pain(SPAWNFLAG_SUPERSPIKE);
+	ai_pain(1);
 };
 
 void() army_painc9 = [ 68, army_painc10 ]
 {
-	ai_painforward(SECRET_1ST_DOWN);
+	ai_painforward(4);
 };
 
 void() army_painc10 = [ 69, army_painc11 ]
 {
-	ai_painforward(AS_MELEE);
+	ai_painforward(3);
 };
 
 void() army_painc11 = [ 70, army_painc12 ]
 {
-	ai_painforward(TE_LIGHTNING2);
+	ai_painforward(6);
 };
 
 void() army_painc12 = [ 71, army_painc13 ]
@@ -463,7 +463,7 @@ void(entity attacker, float damage) army_pain =
 	{
 		self.pain_finished = (time + 0.6);
 		army_pain1();
-		sound(self, CHAN_VOICE, "soldier/pain1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_VOICE, "soldier/pain1.wav", 1, ATTN_NORM);
 	}
 	else
 	{
@@ -471,13 +471,13 @@ void(entity attacker, float damage) army_pain =
 		{
 			self.pain_finished = (time + 1.1);
 			army_painb1();
-			sound(self, CHAN_VOICE, "soldier/pain2.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+			sound(self, CHAN_VOICE, "soldier/pain2.wav", 1, ATTN_NORM);
 		}
 		else
 		{
 			self.pain_finished = (time + 1.1);
 			army_painc1();
-			sound(self, CHAN_VOICE, "soldier/pain2.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+			sound(self, CHAN_VOICE, "soldier/pain2.wav", 1, ATTN_NORM);
 		}
 	}
 };
@@ -568,7 +568,7 @@ void() army_die2 = [ 9, army_die3 ]
 void() army_die3 = [ 10, army_die4 ]
 {
 	self.solid = SOLID_NOT;
-	self.ammo_shells = TE_LIGHTNING1;
+	self.ammo_shells = 5;
 };
 
 void() army_die4 = [ 11, army_die5 ]
@@ -610,14 +610,14 @@ void() army_cdie1 = [ 18, army_cdie2 ]
 
 void() army_cdie2 = [ 19, army_cdie3 ]
 {
-	ai_back(TE_LIGHTNING1);
+	ai_back(5);
 };
 
 void() army_cdie3 = [ 20, army_cdie4 ]
 {
 	self.solid = SOLID_NOT;
-	self.ammo_shells = TE_LIGHTNING1;
-	ai_back(SECRET_1ST_DOWN);
+	self.ammo_shells = 5;
+	ai_back(4);
 };
 
 void() army_cdie4 = [ 21, army_cdie5 ]
@@ -627,12 +627,12 @@ void() army_cdie4 = [ 21, army_cdie5 ]
 
 void() army_cdie5 = [ 22, army_cdie6 ]
 {
-	ai_back(AS_MELEE);
+	ai_back(3);
 };
 
 void() army_cdie6 = [ 23, army_cdie7 ]
 {
-	ai_back(SECRET_1ST_DOWN);
+	ai_back(4);
 };
 
 void() army_cdie7 = [ 24, army_cdie8 ]
@@ -664,14 +664,14 @@ void() army_die =
 {
 	if ((self.health < -35))
 	{
-		sound(self, CHAN_VOICE, "player/udeath.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 		ThrowHead("progs/h_guard.mdl", self.health);
 		ThrowGib("progs/gib1.mdl", self.health);
 		ThrowGib("progs/gib2.mdl", self.health);
 		ThrowGib("progs/gib3.mdl", self.health);
 		return;
 	}
-	sound(self, CHAN_VOICE, "soldier/death1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "soldier/death1.wav", 1, ATTN_NORM);
 	if ((random() < 0.5))
 	{
 		army_die1();

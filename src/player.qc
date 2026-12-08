@@ -22,7 +22,7 @@ void() player_stand1 = [ 17, player_stand1 ]
 	}
 	else
 	{
-		if ((self.walkframe >= TE_LIGHTNING1))
+		if ((self.walkframe >= 5))
 		{
 			self.walkframe = 0;
 		}
@@ -42,7 +42,7 @@ void() player_run = [ 6, player_run ]
 	}
 	if ((self.weapon == IT_AXE))
 	{
-		if ((self.walkframe == TE_LIGHTNING2))
+		if ((self.walkframe == 6))
 		{
 			self.walkframe = 0;
 		}
@@ -50,7 +50,7 @@ void() player_run = [ 6, player_run ]
 	}
 	else
 	{
-		if ((self.walkframe == TE_LIGHTNING2))
+		if ((self.walkframe == 6))
 		{
 			self.walkframe = 0;
 		}
@@ -67,27 +67,27 @@ void() player_shot1 = [ 113, player_shot2 ]
 
 void() player_shot2 = [ 114, player_shot3 ]
 {
-	self.weaponframe = WEAPON_ROCKET;
+	self.weaponframe = 2;
 };
 
 void() player_shot3 = [ 115, player_shot4 ]
 {
-	self.weaponframe = AS_MELEE;
+	self.weaponframe = 3;
 };
 
 void() player_shot4 = [ 116, player_shot5 ]
 {
-	self.weaponframe = WEAPON_SPIKES;
+	self.weaponframe = 4;
 };
 
 void() player_shot5 = [ 117, player_shot6 ]
 {
-	self.weaponframe = TE_LIGHTNING1;
+	self.weaponframe = 5;
 };
 
 void() player_shot6 = [ 118, player_run ]
 {
-	self.weaponframe = TE_LIGHTNING2;
+	self.weaponframe = 6;
 };
 
 void() player_axe1 = [ 119, player_axe2 ]
@@ -97,39 +97,39 @@ void() player_axe1 = [ 119, player_axe2 ]
 
 void() player_axe2 = [ 120, player_axe3 ]
 {
-	self.weaponframe = WEAPON_ROCKET;
+	self.weaponframe = 2;
 };
 
 void() player_axe3 = [ 121, player_axe4 ]
 {
-	self.weaponframe = AS_MELEE;
+	self.weaponframe = 3;
 	W_FireAxe();
 };
 
 void() player_axe4 = [ 122, player_run ]
 {
-	self.weaponframe = WEAPON_SPIKES;
+	self.weaponframe = 4;
 };
 
 void() player_axeb1 = [ 125, player_axeb2 ]
 {
-	self.weaponframe = TE_LIGHTNING1;
+	self.weaponframe = 5;
 };
 
 void() player_axeb2 = [ 126, player_axeb3 ]
 {
-	self.weaponframe = TE_LIGHTNING2;
+	self.weaponframe = 6;
 };
 
 void() player_axeb3 = [ 127, player_axeb4 ]
 {
-	self.weaponframe = TE_WIZSPIKE;
+	self.weaponframe = 7;
 	W_FireAxe();
 };
 
 void() player_axeb4 = [ 128, player_run ]
 {
-	self.weaponframe = WEAPON_BIG;
+	self.weaponframe = 8;
 };
 
 void() player_axec1 = [ 131, player_axec2 ]
@@ -139,39 +139,39 @@ void() player_axec1 = [ 131, player_axec2 ]
 
 void() player_axec2 = [ 132, player_axec3 ]
 {
-	self.weaponframe = WEAPON_ROCKET;
+	self.weaponframe = 2;
 };
 
 void() player_axec3 = [ 133, player_axec4 ]
 {
-	self.weaponframe = AS_MELEE;
+	self.weaponframe = 3;
 	W_FireAxe();
 };
 
 void() player_axec4 = [ 134, player_run ]
 {
-	self.weaponframe = WEAPON_SPIKES;
+	self.weaponframe = 4;
 };
 
 void() player_axed1 = [ 137, player_axed2 ]
 {
-	self.weaponframe = TE_LIGHTNING1;
+	self.weaponframe = 5;
 };
 
 void() player_axed2 = [ 138, player_axed3 ]
 {
-	self.weaponframe = TE_LIGHTNING2;
+	self.weaponframe = 6;
 };
 
 void() player_axed3 = [ 139, player_axed4 ]
 {
-	self.weaponframe = TE_WIZSPIKE;
+	self.weaponframe = 7;
 	W_FireAxe();
 };
 
 void() player_axed4 = [ 140, player_run ]
 {
-	self.weaponframe = WEAPON_BIG;
+	self.weaponframe = 8;
 };
 
 void() player_nail1 = [ 103, player_nail2 ]
@@ -183,12 +183,12 @@ void() player_nail1 = [ 103, player_nail2 ]
 		return;
 	}
 	self.weaponframe = (self.weaponframe + 1);
-	if ((self.weaponframe == TE_LIGHTNING3))
+	if ((self.weaponframe == 9))
 	{
 		self.weaponframe = 1;
 	}
 	SuperDamageSound();
-	W_FireSpikes(WEAPON_SPIKES);
+	W_FireSpikes(4);
 	self.attack_finished = (time + 0.2);
 };
 
@@ -201,12 +201,12 @@ void() player_nail2 = [ 104, player_nail1 ]
 		return;
 	}
 	self.weaponframe = (self.weaponframe + 1);
-	if ((self.weaponframe == TE_LIGHTNING3))
+	if ((self.weaponframe == 9))
 	{
 		self.weaponframe = 1;
 	}
 	SuperDamageSound();
-	W_FireSpikes(CONTENT_SLIME);
+	W_FireSpikes(-4);
 	self.attack_finished = (time + 0.2);
 };
 
@@ -214,7 +214,7 @@ void() player_light1 = [ 105, player_light2 ]
 {
 	self.effects = (self.effects | EF_MUZZLEFLASH);
 	self.weaponframe = (self.weaponframe + 1);
-	if ((self.weaponframe == TE_LIGHTNING1))
+	if ((self.weaponframe == 5))
 	{
 		self.weaponframe = 1;
 	}
@@ -232,7 +232,7 @@ void() player_light2 = [ 106, player_light1 ]
 		return;
 	}
 	self.weaponframe = (self.weaponframe + 1);
-	if ((self.weaponframe == TE_LIGHTNING1))
+	if ((self.weaponframe == 5))
 	{
 		self.weaponframe = 1;
 	}
@@ -249,27 +249,27 @@ void() player_rocket1 = [ 107, player_rocket2 ]
 
 void() player_rocket2 = [ 108, player_rocket3 ]
 {
-	self.weaponframe = WEAPON_ROCKET;
+	self.weaponframe = 2;
 };
 
 void() player_rocket3 = [ 109, player_rocket4 ]
 {
-	self.weaponframe = AS_MELEE;
+	self.weaponframe = 3;
 };
 
 void() player_rocket4 = [ 110, player_rocket5 ]
 {
-	self.weaponframe = WEAPON_SPIKES;
+	self.weaponframe = 4;
 };
 
 void() player_rocket5 = [ 111, player_rocket6 ]
 {
-	self.weaponframe = TE_LIGHTNING1;
+	self.weaponframe = 5;
 };
 
 void() player_rocket6 = [ 112, player_run ]
 {
-	self.weaponframe = TE_LIGHTNING2;
+	self.weaponframe = 6;
 };
 void(float num_bubbles) DeathBubbles;
 
@@ -286,7 +286,7 @@ void() PainSound =
 		sound(self, CHAN_VOICE, "player/teledth1.wav", 1, ATTN_NONE);
 		return;
 	}
-	if (((self.watertype == CONTENT_WATER) && (self.waterlevel == AS_MELEE)))
+	if (((self.watertype == CONTENT_WATER) && (self.waterlevel == 3)))
 	{
 		DeathBubbles(1);
 		if ((random() > 0.5))
@@ -335,7 +335,7 @@ void() PainSound =
 		sound(self, CHAN_VOICE, "player/axhit1.wav", 1, ATTN_NORM);
 		return;
 	}
-	rs = rint(((random() * TE_LIGHTNING1) + 1));
+	rs = rint(((random() * 5) + 1));
 	self.noise = "";
 	if ((rs == 1))
 	{
@@ -343,25 +343,25 @@ void() PainSound =
 	}
 	else
 	{
-		if ((rs == WEAPON_ROCKET))
+		if ((rs == 2))
 		{
 			self.noise = "player/pain2.wav";
 		}
 		else
 		{
-			if ((rs == AS_MELEE))
+			if ((rs == 3))
 			{
 				self.noise = "player/pain3.wav";
 			}
 			else
 			{
-				if ((rs == WEAPON_SPIKES))
+				if ((rs == 4))
 				{
 					self.noise = "player/pain4.wav";
 				}
 				else
 				{
-					if ((rs == TE_LIGHTNING1))
+					if ((rs == 5))
 					{
 						self.noise = "player/pain5.wav";
 					}
@@ -459,7 +459,7 @@ void() DeathBubblesSpawn =
 {
 	local entity bubble;
 
-	if ((self.owner.waterlevel != AS_MELEE))
+	if ((self.owner.waterlevel != 3))
 	{
 		return;
 	}
@@ -504,30 +504,30 @@ void() DeathSound =
 {
 	local float rs;
 
-	if ((self.waterlevel == AS_MELEE))
+	if ((self.waterlevel == 3))
 	{
 		DeathBubbles(20);
 		sound(self, CHAN_VOICE, "player/h2odeath.wav", 1, ATTN_NONE);
 		return;
 	}
-	rs = rint(((random() * WEAPON_SPIKES) + 1));
+	rs = rint(((random() * 4) + 1));
 	if ((rs == 1))
 	{
 		self.noise = "player/death1.wav";
 	}
-	if ((rs == WEAPON_ROCKET))
+	if ((rs == 2))
 	{
 		self.noise = "player/death2.wav";
 	}
-	if ((rs == AS_MELEE))
+	if ((rs == 3))
 	{
 		self.noise = "player/death3.wav";
 	}
-	if ((rs == WEAPON_SPIKES))
+	if ((rs == 4))
 	{
 		self.noise = "player/death4.wav";
 	}
-	if ((rs == TE_LIGHTNING1))
+	if ((rs == 5))
 	{
 		self.noise = "player/death5.wav";
 	}
@@ -537,7 +537,7 @@ void() DeathSound =
 
 void() PlayerDead =
 {
-	self.nextthink = CONTENT_EMPTY;
+	self.nextthink = -1;
 	self.deadflag = DEAD_DEAD;
 };
 
@@ -556,7 +556,7 @@ vector(float dm) VelocityForDamage =
 	{
 		if ((dm > -200))
 		{
-			v = (v * WEAPON_ROCKET);
+			v = (v * 2);
 		}
 		else
 		{
@@ -592,7 +592,7 @@ void(string gibname, float dm) ThrowHead =
 	setmodel(self, gibname);
 	self.frame = 0;
 	self.think = SUB_Remove;
-	self.nextthink = CONTENT_EMPTY;
+	self.nextthink = -1;
 	self.movetype = MOVETYPE_BOUNCE;
 	self.takedamage = DAMAGE_NO;
 	self.solid = SOLID_NOT;
@@ -667,7 +667,7 @@ void() PlayerDie =
 	i = cvar("temp1");
 	if (!i)
 	{
-		i = (1 + floor((random() * TE_LIGHTNING2)));
+		i = (1 + floor((random() * 6)));
 	}
 	if ((i == 1))
 	{
@@ -675,19 +675,19 @@ void() PlayerDie =
 	}
 	else
 	{
-		if ((i == WEAPON_ROCKET))
+		if ((i == 2))
 		{
 			player_dieb1();
 		}
 		else
 		{
-			if ((i == AS_MELEE))
+			if ((i == 3))
 			{
 				player_diec1();
 			}
 			else
 			{
-				if ((i == WEAPON_SPIKES))
+				if ((i == 4))
 				{
 					player_died1();
 				}
@@ -710,7 +710,7 @@ void() set_suicide_frame =
 	self.solid = SOLID_NOT;
 	self.movetype = MOVETYPE_TOSS;
 	self.deadflag = DEAD_DEAD;
-	self.nextthink = CONTENT_EMPTY;
+	self.nextthink = -1;
 };
 
 void() player_diea1 = [ 50, player_diea2 ]

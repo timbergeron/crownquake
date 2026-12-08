@@ -10,7 +10,7 @@ void(float offset) hknight_shot =
 	local vector vec;
 
 	offang = vectoangles((self.enemy.origin - self.origin));
-	offang_y = (offang_y + (offset * TE_LIGHTNING2));
+	offang_y = (offang_y + (offset * 6));
 	makevectors(offang);
 	org = (((self.origin + self.mins) + (self.size * 0.5)) + (v_forward * 20));
 	vec = normalize(v_forward);
@@ -20,7 +20,7 @@ void(float offset) hknight_shot =
 	setmodel(newmis, "progs/k_spike.mdl");
 	setsize(newmis, '0 0 0', '0 0 0');
 	newmis.velocity = (vec * 300);
-	sound(self, CHAN_WEAPON, "hknight/attack1.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "hknight/attack1.wav", 1, ATTN_NORM);
 };
 
 void() CheckForCharge =
@@ -41,7 +41,7 @@ void() CheckForCharge =
 	{
 		return;
 	}
-	SUB_AttackFinished(SPAWNFLAG_LASER);
+	SUB_AttackFinished(2);
 	hknight_char_a1();
 };
 
@@ -49,17 +49,17 @@ void() CheckContinueCharge =
 {
 	if ((time > self.attack_finished))
 	{
-		SUB_AttackFinished(AS_MELEE);
+		SUB_AttackFinished(3);
 		hknight_run1();
 		return;
 	}
 	if ((random() > 0.5))
 	{
-		sound(self, CHAN_WEAPON, "knight/sword2.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+		sound(self, CHAN_WEAPON, "knight/sword2.wav", 1, ATTN_NORM);
 	}
 	else
 	{
-		sound(self, CHAN_WEAPON, "knight/sword1.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+		sound(self, CHAN_WEAPON, "knight/sword1.wav", 1, ATTN_NORM);
 	}
 };
 
@@ -111,102 +111,102 @@ void() hknight_stand9 = [ 8, hknight_stand1 ]
 void() hknight_walk1 = [ 9, hknight_walk2 ]
 {
 	hk_idle_sound();
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() hknight_walk2 = [ 10, hknight_walk3 ]
 {
-	ai_walk(TE_LIGHTNING1);
+	ai_walk(5);
 };
 
 void() hknight_walk3 = [ 11, hknight_walk4 ]
 {
-	ai_walk(TE_LIGHTNING1);
+	ai_walk(5);
 };
 
 void() hknight_walk4 = [ 12, hknight_walk5 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() hknight_walk5 = [ 13, hknight_walk6 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() hknight_walk6 = [ 14, hknight_walk7 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() hknight_walk7 = [ 15, hknight_walk8 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() hknight_walk8 = [ 16, hknight_walk9 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() hknight_walk9 = [ 17, hknight_walk10 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() hknight_walk10 = [ 18, hknight_walk11 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() hknight_walk11 = [ 19, hknight_walk12 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() hknight_walk12 = [ 20, hknight_walk13 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() hknight_walk13 = [ 21, hknight_walk14 ]
 {
-	ai_walk(TE_LIGHTNING2);
+	ai_walk(6);
 };
 
 void() hknight_walk14 = [ 22, hknight_walk15 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() hknight_walk15 = [ 23, hknight_walk16 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() hknight_walk16 = [ 24, hknight_walk17 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() hknight_walk17 = [ 25, hknight_walk18 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() hknight_walk18 = [ 26, hknight_walk19 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() hknight_walk19 = [ 27, hknight_walk20 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() hknight_walk20 = [ 28, hknight_walk1 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() hknight_run1 = [ 29, hknight_run2 ]
@@ -228,7 +228,7 @@ void() hknight_run3 = [ 31, hknight_run4 ]
 
 void() hknight_run4 = [ 32, hknight_run5 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() hknight_run5 = [ 33, hknight_run6 ]
@@ -253,7 +253,7 @@ void() hknight_run8 = [ 36, hknight_run1 ]
 
 void() hknight_pain1 = [ 37, hknight_pain2 ]
 {
-	sound(self, CHAN_VOICE, "hknight/pain1.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_VOICE, "hknight/pain1.wav", 1, ATTN_NORM);
 };
 
 void() hknight_pain2 = [ 38, hknight_pain3 ]
@@ -285,7 +285,7 @@ void() hknight_die2 = [ 43, hknight_die3 ]
 void() hknight_die3 = [ 44, hknight_die4 ]
 {
 	self.solid = SOLID_NOT;
-	ai_forward(TE_WIZSPIKE);
+	ai_forward(7);
 };
 
 void() hknight_die4 = [ 45, hknight_die5 ]
@@ -311,7 +311,7 @@ void() hknight_die8 = [ 49, hknight_die9 ]
 
 void() hknight_die9 = [ 50, hknight_die10 ]
 {
-	ai_forward(TE_TELEPORT);
+	ai_forward(11);
 };
 
 void() hknight_die10 = [ 51, hknight_die11 ]
@@ -377,14 +377,14 @@ void() hknight_die =
 {
 	if ((self.health < -40))
 	{
-		sound(self, CHAN_VOICE, "player/udeath.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+		sound(self, CHAN_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 		ThrowHead("progs/h_hellkn.mdl", self.health);
 		ThrowGib("progs/gib1.mdl", self.health);
 		ThrowGib("progs/gib2.mdl", self.health);
 		ThrowGib("progs/gib3.mdl", self.health);
 		return;
 	}
-	sound(self, CHAN_VOICE, "hknight/death1.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_VOICE, "hknight/death1.wav", 1, ATTN_NORM);
 	if ((random() > 0.5))
 	{
 		hknight_die1();
@@ -432,7 +432,7 @@ void() hknight_magica7 = [ 85, hknight_magica8 ]
 
 void() hknight_magica8 = [ 86, hknight_magica9 ]
 {
-	hknight_shot(CONTENT_EMPTY);
+	hknight_shot(-1);
 };
 
 void() hknight_magica9 = [ 87, hknight_magica10 ]
@@ -442,17 +442,17 @@ void() hknight_magica9 = [ 87, hknight_magica10 ]
 
 void() hknight_magica10 = [ 88, hknight_magica11 ]
 {
-	hknight_shot(SPAWN_CRUCIFIED);
+	hknight_shot(1);
 };
 
 void() hknight_magica11 = [ 89, hknight_magica12 ]
 {
-	hknight_shot(SPAWNFLAG_LASER);
+	hknight_shot(2);
 };
 
 void() hknight_magica12 = [ 90, hknight_magica13 ]
 {
-	hknight_shot(AS_MELEE);
+	hknight_shot(3);
 };
 
 void() hknight_magica13 = [ 91, hknight_magica14 ]
@@ -502,7 +502,7 @@ void() hknight_magicb7 = [ 99, hknight_magicb8 ]
 
 void() hknight_magicb8 = [ 100, hknight_magicb9 ]
 {
-	hknight_shot(CONTENT_EMPTY);
+	hknight_shot(-1);
 };
 
 void() hknight_magicb9 = [ 101, hknight_magicb10 ]
@@ -512,17 +512,17 @@ void() hknight_magicb9 = [ 101, hknight_magicb10 ]
 
 void() hknight_magicb10 = [ 102, hknight_magicb11 ]
 {
-	hknight_shot(SPAWN_CRUCIFIED);
+	hknight_shot(1);
 };
 
 void() hknight_magicb11 = [ 103, hknight_magicb12 ]
 {
-	hknight_shot(SPAWNFLAG_LASER);
+	hknight_shot(2);
 };
 
 void() hknight_magicb12 = [ 104, hknight_magicb13 ]
 {
-	hknight_shot(AS_MELEE);
+	hknight_shot(3);
 };
 
 void() hknight_magicb13 = [ 105, hknight_run1 ]
@@ -562,7 +562,7 @@ void() hknight_magicc6 = [ 160, hknight_magicc7 ]
 
 void() hknight_magicc7 = [ 161, hknight_magicc8 ]
 {
-	hknight_shot(CONTENT_EMPTY);
+	hknight_shot(-1);
 };
 
 void() hknight_magicc8 = [ 162, hknight_magicc9 ]
@@ -572,17 +572,17 @@ void() hknight_magicc8 = [ 162, hknight_magicc9 ]
 
 void() hknight_magicc9 = [ 163, hknight_magicc10 ]
 {
-	hknight_shot(SPAWN_CRUCIFIED);
+	hknight_shot(1);
 };
 
 void() hknight_magicc10 = [ 164, hknight_magicc11 ]
 {
-	hknight_shot(SPAWNFLAG_LASER);
+	hknight_shot(2);
 };
 
 void() hknight_magicc11 = [ 165, hknight_run1 ]
 {
-	hknight_shot(AS_MELEE);
+	hknight_shot(3);
 };
 
 void() hknight_char_a1 = [ 63, hknight_char_a2 ]
@@ -602,7 +602,7 @@ void() hknight_char_a3 = [ 65, hknight_char_a4 ]
 
 void() hknight_char_a4 = [ 66, hknight_char_a5 ]
 {
-	ai_charge(SECRET_YES_SHOOT);
+	ai_charge(16);
 };
 
 void() hknight_char_a5 = [ 67, hknight_char_a6 ]
@@ -648,7 +648,7 @@ void() hknight_char_a11 = [ 73, hknight_char_a12 ]
 
 void() hknight_char_a12 = [ 74, hknight_char_a13 ]
 {
-	ai_charge(SECRET_YES_SHOOT);
+	ai_charge(16);
 };
 
 void() hknight_char_a13 = [ 75, hknight_char_a14 ]
@@ -674,7 +674,7 @@ void() hknight_char_a16 = [ 78, hknight_run1 ]
 void() hknight_char_b1 = [ 106, hknight_char_b2 ]
 {
 	CheckContinueCharge();
-	ai_charge(SVC_TEMPENTITY);
+	ai_charge(23);
 	ai_melee();
 };
 
@@ -710,12 +710,12 @@ void() hknight_char_b6 = [ 111, hknight_char_b1 ]
 
 void() hknight_slice1 = [ 112, hknight_slice2 ]
 {
-	ai_charge(TE_LIGHTNING3);
+	ai_charge(9);
 };
 
 void() hknight_slice2 = [ 113, hknight_slice3 ]
 {
-	ai_charge(TE_LIGHTNING2);
+	ai_charge(6);
 };
 
 void() hknight_slice3 = [ 114, hknight_slice4 ]
@@ -725,12 +725,12 @@ void() hknight_slice3 = [ 114, hknight_slice4 ]
 
 void() hknight_slice4 = [ 115, hknight_slice5 ]
 {
-	ai_charge(SECRET_1ST_DOWN);
+	ai_charge(4);
 };
 
 void() hknight_slice5 = [ 116, hknight_slice6 ]
 {
-	ai_charge(TE_WIZSPIKE);
+	ai_charge(7);
 	ai_melee();
 };
 
@@ -748,7 +748,7 @@ void() hknight_slice7 = [ 118, hknight_slice8 ]
 
 void() hknight_slice8 = [ 119, hknight_slice9 ]
 {
-	ai_charge(SPAWNFLAG_LASER);
+	ai_charge(2);
 	ai_melee();
 };
 
@@ -759,12 +759,12 @@ void() hknight_slice9 = [ 120, hknight_slice10 ]
 
 void() hknight_slice10 = [ 121, hknight_run1 ]
 {
-	ai_charge(AS_MELEE);
+	ai_charge(3);
 };
 
 void() hknight_smash1 = [ 122, hknight_smash2 ]
 {
-	ai_charge(SPAWN_CRUCIFIED);
+	ai_charge(1);
 };
 
 void() hknight_smash2 = [ 123, hknight_smash3 ]
@@ -774,12 +774,12 @@ void() hknight_smash2 = [ 123, hknight_smash3 ]
 
 void() hknight_smash3 = [ 124, hknight_smash4 ]
 {
-	ai_charge(TE_LIGHTNING3);
+	ai_charge(9);
 };
 
 void() hknight_smash4 = [ 125, hknight_smash5 ]
 {
-	ai_charge(TE_TELEPORT);
+	ai_charge(11);
 };
 
 void() hknight_smash5 = [ 126, hknight_smash6 ]
@@ -790,7 +790,7 @@ void() hknight_smash5 = [ 126, hknight_smash6 ]
 
 void() hknight_smash6 = [ 127, hknight_smash7 ]
 {
-	ai_charge(TE_WIZSPIKE);
+	ai_charge(7);
 	ai_melee();
 };
 
@@ -802,13 +802,13 @@ void() hknight_smash7 = [ 128, hknight_smash8 ]
 
 void() hknight_smash8 = [ 129, hknight_smash9 ]
 {
-	ai_charge(SPAWNFLAG_LASER);
+	ai_charge(2);
 	ai_melee();
 };
 
 void() hknight_smash9 = [ 130, hknight_smash10 ]
 {
-	ai_charge(AS_MELEE);
+	ai_charge(3);
 	ai_melee();
 };
 
@@ -824,7 +824,7 @@ void() hknight_smash11 = [ 132, hknight_run1 ]
 
 void() hknight_watk1 = [ 133, hknight_watk2 ]
 {
-	ai_charge(SPAWNFLAG_LASER);
+	ai_charge(2);
 };
 
 void() hknight_watk2 = [ 134, hknight_watk3 ]
@@ -854,34 +854,34 @@ void() hknight_watk6 = [ 138, hknight_watk7 ]
 
 void() hknight_watk7 = [ 139, hknight_watk8 ]
 {
-	ai_charge(SPAWN_CRUCIFIED);
+	ai_charge(1);
 };
 
 void() hknight_watk8 = [ 140, hknight_watk9 ]
 {
-	ai_charge(SECRET_1ST_DOWN);
+	ai_charge(4);
 };
 
 void() hknight_watk9 = [ 141, hknight_watk10 ]
 {
-	ai_charge(TE_LIGHTNING1);
+	ai_charge(5);
 };
 
 void() hknight_watk10 = [ 142, hknight_watk11 ]
 {
-	ai_charge(AS_MELEE);
+	ai_charge(3);
 	ai_melee();
 };
 
 void() hknight_watk11 = [ 143, hknight_watk12 ]
 {
-	ai_charge(SPAWNFLAG_LASER);
+	ai_charge(2);
 	ai_melee();
 };
 
 void() hknight_watk12 = [ 144, hknight_watk13 ]
 {
-	ai_charge(SPAWNFLAG_LASER);
+	ai_charge(2);
 	ai_melee();
 };
 
@@ -902,47 +902,47 @@ void() hknight_watk15 = [ 147, hknight_watk16 ]
 
 void() hknight_watk16 = [ 148, hknight_watk17 ]
 {
-	ai_charge(SPAWN_CRUCIFIED);
+	ai_charge(1);
 };
 
 void() hknight_watk17 = [ 149, hknight_watk18 ]
 {
-	ai_charge(SPAWN_CRUCIFIED);
+	ai_charge(1);
 	ai_melee();
 };
 
 void() hknight_watk18 = [ 150, hknight_watk19 ]
 {
-	ai_charge(AS_MELEE);
+	ai_charge(3);
 	ai_melee();
 };
 
 void() hknight_watk19 = [ 151, hknight_watk20 ]
 {
-	ai_charge(SECRET_1ST_DOWN);
+	ai_charge(4);
 	ai_melee();
 };
 
 void() hknight_watk20 = [ 152, hknight_watk21 ]
 {
-	ai_charge(TE_LIGHTNING2);
+	ai_charge(6);
 };
 
 void() hknight_watk21 = [ 153, hknight_watk22 ]
 {
-	ai_charge(TE_WIZSPIKE);
+	ai_charge(7);
 };
 
 void() hknight_watk22 = [ 154, hknight_run1 ]
 {
-	ai_charge(AS_MELEE);
+	ai_charge(3);
 };
 
 void() hk_idle_sound =
 {
-	if ((random() < CONTENT_EMPTY))
+	if ((random() < -1))
 	{
-		sound(self, CHAN_VOICE, "hknight/idle.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+		sound(self, CHAN_VOICE, "hknight/idle.wav", 1, ATTN_NORM);
 	}
 };
 
@@ -952,39 +952,39 @@ void(entity attacker, float damage) hknight_pain =
 	{
 		return;
 	}
-	sound(self, CHAN_VOICE, "hknight/pain1.wav", SPAWN_CRUCIFIED, ATTN_NORM);
-	if (((time - self.pain_finished) > TE_LIGHTNING1))
+	sound(self, CHAN_VOICE, "hknight/pain1.wav", 1, ATTN_NORM);
+	if (((time - self.pain_finished) > 5))
 	{
 		hknight_pain1();
-		self.pain_finished = (time + SPAWN_CRUCIFIED);
+		self.pain_finished = (time + 1);
 		return;
 	}
-	if (((random() * SVC_INTERMISSION) > damage))
+	if (((random() * 30) > damage))
 	{
 		return;
 	}
-	self.pain_finished = (time + SPAWN_CRUCIFIED);
+	self.pain_finished = (time + 1);
 	hknight_pain1();
 };
 float hknight_type;
 
 void() hknight_melee =
 {
-	hknight_type = (hknight_type + SPAWN_CRUCIFIED);
-	sound(self, CHAN_WEAPON, "hknight/slash1.wav", SPAWN_CRUCIFIED, ATTN_NORM);
-	if ((hknight_type == SPAWN_CRUCIFIED))
+	hknight_type = (hknight_type + 1);
+	sound(self, CHAN_WEAPON, "hknight/slash1.wav", 1, ATTN_NORM);
+	if ((hknight_type == 1))
 	{
 		hknight_slice1();
 	}
 	else
 	{
-		if ((hknight_type == SPAWNFLAG_LASER))
+		if ((hknight_type == 2))
 		{
 			hknight_smash1();
 		}
 		else
 		{
-			if ((hknight_type == AS_MELEE))
+			if ((hknight_type == 3))
 			{
 				hknight_watk1();
 				hknight_type = 0;

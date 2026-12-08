@@ -95,14 +95,14 @@ void() trigger_multiple =
 	}
 	else
 	{
-		if ((self.sounds == WEAPON_ROCKET))
+		if ((self.sounds == 2))
 		{
 			precache_sound("misc/talk.wav");
 			self.noise = "misc/talk.wav";
 		}
 		else
 		{
-			if ((self.sounds == AS_MELEE))
+			if ((self.sounds == 3))
 			{
 				precache_sound("misc/trigger1.wav");
 				self.noise = "misc/trigger1.wav";
@@ -138,7 +138,7 @@ void() trigger_multiple =
 
 void() trigger_once =
 {
-	self.wait = CONTENT_EMPTY;
+	self.wait = -1;
 	trigger_multiple();
 };
 
@@ -150,7 +150,7 @@ void() trigger_relay =
 void() trigger_secret =
 {
 	total_secrets = (total_secrets + 1);
-	self.wait = CONTENT_EMPTY;
+	self.wait = -1;
 	if (!self.message)
 	{
 		self.message = "You found a secret area!";
@@ -166,7 +166,7 @@ void() trigger_secret =
 	}
 	else
 	{
-		if ((self.sounds == WEAPON_ROCKET))
+		if ((self.sounds == 2))
 		{
 			precache_sound("misc/talk.wav");
 			self.noise = "misc/talk.wav";
@@ -188,19 +188,19 @@ void() counter_use =
 	{
 		if (((activator.classname == "player") && ((self.spawnflags & SPAWNFLAG_NOMESSAGE) == 0)))
 		{
-			if ((self.count >= DOOR_DONT_LINK))
+			if ((self.count >= 4))
 			{
 				centerprint(activator, "There are more to go...");
 			}
 			else
 			{
-				if ((self.count == AS_MELEE))
+				if ((self.count == 3))
 				{
 					centerprint(activator, "Only 3 more to go...");
 				}
 				else
 				{
-					if ((self.count == WEAPON_ROCKET))
+					if ((self.count == 2))
 					{
 						centerprint(activator, "Only 2 more to go...");
 					}
@@ -223,10 +223,10 @@ void() counter_use =
 
 void() trigger_counter =
 {
-	self.wait = CONTENT_EMPTY;
+	self.wait = -1;
 	if (!self.count)
 	{
-		self.count = WEAPON_ROCKET;
+		self.count = 2;
 	}
 	self.use = counter_use;
 };
@@ -295,7 +295,7 @@ void(vector org, entity death_owner) spawn_tdeath =
 	death.nextthink = (time + 0.2);
 	death.think = SUB_Remove;
 	death.owner = death_owner;
-	force_retouch = WEAPON_ROCKET;
+	force_retouch = 2;
 };
 
 void() teleport_touch =
@@ -329,7 +329,7 @@ void() teleport_touch =
 		objerror("couldn't find target");
 	}
 	makevectors(t.mangle);
-	org = (t.origin + (DOOR_TOGGLE * v_forward));
+	org = (t.origin + (32 * v_forward));
 	spawn_tfog(org);
 	spawn_tdeath(t.origin, other);
 	if (!other.health)
@@ -368,7 +368,7 @@ void() info_teleport_destination =
 void() teleport_use =
 {
 	self.nextthink = (time + 0.2);
-	force_retouch = WEAPON_ROCKET;
+	force_retouch = 2;
 	self.think = SUB_Null;
 };
 
@@ -416,7 +416,7 @@ void() trigger_onlyregistered_touch =
 	{
 		return;
 	}
-	self.attack_finished = (time + WEAPON_ROCKET);
+	self.attack_finished = (time + 2);
 	if (cvar("registered"))
 	{
 		self.message = "";
@@ -443,7 +443,7 @@ void() trigger_onlyregistered =
 void() hurt_on =
 {
 	self.solid = SOLID_TRIGGER;
-	self.nextthink = CONTENT_EMPTY;
+	self.nextthink = -1;
 };
 
 void() hurt_touch =
@@ -464,7 +464,7 @@ void() trigger_hurt =
 	self.touch = hurt_touch;
 	if (!self.dmg)
 	{
-		self.dmg = TE_LIGHTNING1;
+		self.dmg = 5;
 	}
 };
 float PUSH_ONCE    = 1;

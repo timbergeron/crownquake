@@ -31,7 +31,7 @@ void() light =
 		remove(self);
 		return;
 	}
-	if ((self.style >= DOOR_TOGGLE))
+	if ((self.style >= 32))
 	{
 		self.use = light_use;
 		if ((self.spawnflags & START_OFF))
@@ -47,7 +47,7 @@ void() light =
 
 void() light_fluoro =
 {
-	if ((self.style >= DOOR_TOGGLE))
+	if ((self.style >= 32))
 	{
 		self.use = light_use;
 		if ((self.spawnflags & START_OFF))
@@ -125,7 +125,7 @@ void() misc_fireball =
 {
 	precache_model("progs/lavaball.mdl");
 	self.classname = "fireball";
-	self.nextthink = (time + (random() * TE_LIGHTNING1));
+	self.nextthink = (time + (random() * 5));
 	self.think = fire_fly;
 	if (!self.speed)
 	{
@@ -147,10 +147,10 @@ void() fire_fly =
 	setmodel(fireball, "progs/lavaball.mdl");
 	setsize(fireball, '0 0 0', '0 0 0');
 	setorigin(fireball, self.origin);
-	fireball.nextthink = (time + TE_LIGHTNING1);
+	fireball.nextthink = (time + 5);
 	fireball.think = SUB_Remove;
 	fireball.touch = fire_touch;
-	self.nextthink = ((time + (random() * TE_LIGHTNING1)) + AS_MELEE);
+	self.nextthink = ((time + (random() * 5)) + 3);
 	self.think = fire_fly;
 };
 
@@ -167,7 +167,7 @@ void() barrel_explode =
 	T_RadiusDamage(self, self, 160, world);
 	sound(self, CHAN_VOICE, "weapons/r_exp3.wav", 1, ATTN_NORM);
 	particle(self.origin, '0 0 0', 75, 255);
-	self.origin_z = (self.origin_z + DOOR_TOGGLE);
+	self.origin_z = (self.origin_z + 32);
 	BecomeExplosion();
 };
 
@@ -183,7 +183,7 @@ void() misc_explobox =
 	self.health = 20;
 	self.th_die = barrel_explode;
 	self.takedamage = DAMAGE_AIM;
-	self.origin_z = (self.origin_z + WEAPON_ROCKET);
+	self.origin_z = (self.origin_z + 2);
 	oldz = self.origin_z;
 	droptofloor();
 	if (((oldz - self.origin_z) > 250))
@@ -207,7 +207,7 @@ void() misc_explobox2 =
 	self.health = 20;
 	self.th_die = barrel_explode;
 	self.takedamage = DAMAGE_AIM;
-	self.origin_z = (self.origin_z + WEAPON_ROCKET);
+	self.origin_z = (self.origin_z + 2);
 	oldz = self.origin_z;
 	droptofloor();
 	if (((oldz - self.origin_z) > 250))
@@ -329,7 +329,7 @@ void() bubble_split =
 	setsize(bubble, '-8 -8 -8', '8 8 8');
 	self.frame = 1;
 	self.cnt = 10;
-	if ((self.waterlevel != AS_MELEE))
+	if ((self.waterlevel != 3))
 	{
 		remove(self);
 	}
@@ -353,7 +353,7 @@ void() bubble_bob =
 	local vector modi;
 
 	self.cnt = (self.cnt + 1);
-	if ((self.cnt == DOOR_DONT_LINK))
+	if ((self.cnt == 4))
 	{
 		bubble_split();
 	}
@@ -366,25 +366,25 @@ void() bubble_bob =
 	rnd3 = ((self.velocity_z + 10) + (random() * 10));
 	if ((rnd1 > 10))
 	{
-		rnd1 = TE_LIGHTNING1;
+		rnd1 = 5;
 	}
 	if ((rnd1 < -10))
 	{
-		rnd1 = CONTENT_LAVA;
+		rnd1 = -5;
 	}
 	if ((rnd2 > 10))
 	{
-		rnd2 = TE_LIGHTNING1;
+		rnd2 = 5;
 	}
 	if ((rnd2 < -10))
 	{
-		rnd2 = CONTENT_LAVA;
+		rnd2 = -5;
 	}
 	if ((rnd3 < 10))
 	{
 		rnd3 = 15;
 	}
-	if ((rnd3 > SVC_INTERMISSION))
+	if ((rnd3 > 30))
 	{
 		rnd3 = 25;
 	}
@@ -510,12 +510,12 @@ void() noise_think =
 {
 	self.nextthink = (time + 0.5);
 	sound(self, 1, "enforcer/enfire.wav", 1, ATTN_NORM);
-	sound(self, WEAPON_ROCKET, "enforcer/enfstop.wav", 1, ATTN_NORM);
-	sound(self, AS_MELEE, "enforcer/sight1.wav", 1, ATTN_NORM);
-	sound(self, DOOR_DONT_LINK, "enforcer/sight2.wav", 1, ATTN_NORM);
-	sound(self, TE_LIGHTNING1, "enforcer/sight3.wav", 1, ATTN_NORM);
-	sound(self, TE_LIGHTNING2, "enforcer/sight4.wav", 1, ATTN_NORM);
-	sound(self, TE_WIZSPIKE, "enforcer/pain1.wav", 1, ATTN_NORM);
+	sound(self, 2, "enforcer/enfstop.wav", 1, ATTN_NORM);
+	sound(self, 3, "enforcer/sight1.wav", 1, ATTN_NORM);
+	sound(self, 4, "enforcer/sight2.wav", 1, ATTN_NORM);
+	sound(self, 5, "enforcer/sight3.wav", 1, ATTN_NORM);
+	sound(self, 6, "enforcer/sight4.wav", 1, ATTN_NORM);
+	sound(self, 7, "enforcer/pain1.wav", 1, ATTN_NORM);
 };
 
 void() misc_noisemaker =

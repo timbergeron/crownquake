@@ -5,7 +5,7 @@ void() SUB_regen =
 {
 	self.model = self.mdl;
 	self.solid = SOLID_TRIGGER;
-	sound(self, CHAN_VOICE, "items/itembk2.wav", LASERTARG_ON, ATTN_NORM);
+	sound(self, CHAN_VOICE, "items/itembk2.wav", 1, ATTN_NORM);
 	setorigin(self, self.origin);
 };
 
@@ -26,7 +26,7 @@ void() PlaceItem =
 	self.solid = SOLID_TRIGGER;
 	self.movetype = MOVETYPE_TOSS;
 	self.velocity = '0 0 0';
-	self.origin_z = (self.origin_z + TE_LIGHTNING2);
+	self.origin_z = (self.origin_z + 6);
 	oldz = self.origin_z;
 	if (!droptofloor())
 	{
@@ -64,7 +64,7 @@ float(entity e, float healamount, float ignore) T_Heal =
 	{
 		e.health = 250;
 	}
-	return (LASERTARG_ON);
+	return (1);
 };
 float H_ROTTEN    = 1;
 float H_MEGA    = 2;
@@ -94,7 +94,7 @@ void() item_health =
 			setmodel(self, "maps/b_bh100.bsp");
 			self.noise = "items/r_item2.wav";
 			self.healamount = 100;
-			self.healtype = AS_SLIDING;
+			self.healtype = 2;
 		}
 		else
 		{
@@ -103,7 +103,7 @@ void() item_health =
 			setmodel(self, "maps/b_bh25.bsp");
 			self.noise = "items/health1.wav";
 			self.healamount = 25;
-			self.healtype = LASERTARG_ON;
+			self.healtype = 1;
 		}
 	}
 	setsize(self, '0 0 0', '32 32 56');
@@ -119,13 +119,13 @@ void() health_touch =
 	{
 		return;
 	}
-	if ((self.healtype == AS_SLIDING))
+	if ((self.healtype == 2))
 	{
 		if ((other.health >= 250))
 		{
 			return;
 		}
-		if (!T_Heal(other, self.healamount, LASERTARG_ON))
+		if (!T_Heal(other, self.healamount, 1))
 		{
 			return;
 		}
@@ -141,20 +141,20 @@ void() health_touch =
 	s = ftos(self.healamount);
 	sprint(other, s);
 	sprint(other, " health\n");
-	sound(other, CHAN_ITEM, self.noise, LASERTARG_ON, ATTN_NORM);
+	sound(other, CHAN_ITEM, self.noise, 1, ATTN_NORM);
 	stuffcmd(other, "bf\n");
 	self.model = string_null;
 	self.solid = SOLID_NOT;
-	if ((self.healtype == AS_SLIDING))
+	if ((self.healtype == 2))
 	{
 		other.items = (other.items | IT_SUPERHEALTH);
-		self.nextthink = (time + TE_LIGHTNING1);
+		self.nextthink = (time + 5);
 		self.think = item_megahealth_rot;
 		self.owner = other;
 	}
 	else
 	{
-		if ((deathmatch != AS_SLIDING))
+		if ((deathmatch != 2))
 		{
 			if (deathmatch)
 			{
@@ -172,12 +172,12 @@ void() item_megahealth_rot =
 	other = self.owner;
 	if ((other.health > other.max_health))
 	{
-		other.health = (other.health - LASERTARG_ON);
-		self.nextthink = (time + LASERTARG_ON);
+		other.health = (other.health - 1);
+		self.nextthink = (time + 1);
 		return;
 	}
 	other.items = (other.items - (other.items & IT_SUPERHEALTH));
-	if ((deathmatch == LASERTARG_ON))
+	if ((deathmatch == 1))
 	{
 		self.nextthink = (time + 20);
 		self.think = SUB_regen;
@@ -225,13 +225,13 @@ void() armor_touch =
 	other.items = ((other.items - (other.items & ((IT_ARMOR1 | IT_ARMOR2) | IT_ARMOR3))) + bit);
 	self.solid = SOLID_NOT;
 	self.model = string_null;
-	if ((deathmatch == LASERTARG_ON))
+	if ((deathmatch == 1))
 	{
 		self.nextthink = (time + 20);
 	}
 	self.think = SUB_regen;
 	sprint(other, "You got armor\n");
-	sound(other, CHAN_ITEM, "items/armor1.wav", LASERTARG_ON, ATTN_NORM);
+	sound(other, CHAN_ITEM, "items/armor1.wav", 1, ATTN_NORM);
 	stuffcmd(other, "bf\n");
 	activator = other;
 	SUB_UseTargets();
@@ -252,7 +252,7 @@ void() item_armor2 =
 	self.touch = armor_touch;
 	precache_model("progs/armor.mdl");
 	setmodel(self, "progs/armor.mdl");
-	self.skin = LASERTARG_ON;
+	self.skin = 1;
 	setsize(self, '-16 -16 0', '16 16 56');
 	StartItem();
 };
@@ -262,7 +262,7 @@ void() item_armorInv =
 	self.touch = armor_touch;
 	precache_model("progs/armor.mdl");
 	setmodel(self, "progs/armor.mdl");
-	self.skin = H_MEGA;
+	self.skin = 2;
 	setsize(self, '-16 -16 0', '16 16 56');
 	StartItem();
 };
@@ -291,29 +291,29 @@ float(float w) RankForWeapon =
 {
 	if ((w == IT_LIGHTNING))
 	{
-		return (LASERTARG_ON);
+		return (1);
 	}
 	if ((w == IT_ROCKET_LAUNCHER))
 	{
-		return (H_MEGA);
+		return (2);
 	}
 	if ((w == IT_SUPER_NAILGUN))
 	{
-		return (AS_MELEE);
+		return (3);
 	}
 	if ((w == IT_GRENADE_LAUNCHER))
 	{
-		return (CF_SELECTED_PIECE);
+		return (4);
 	}
 	if ((w == IT_SUPER_SHOTGUN))
 	{
-		return (TE_LIGHTNING1);
+		return (5);
 	}
 	if ((w == IT_NAILGUN))
 	{
-		return (TE_LIGHTNING2);
+		return (6);
 	}
-	return (TE_WIZSPIKE);
+	return (7);
 };
 
 void(float old, float new) Deathmatch_Weapon =
@@ -347,9 +347,9 @@ void() weapon_touch =
 	self = other;
 	best = W_BestWeapon();
 	self = stemp;
-	if (((deathmatch == H_MEGA) || coop))
+	if (((deathmatch == 2) || coop))
 	{
-		leave = LASERTARG_ON;
+		leave = 1;
 	}
 	else
 	{
@@ -363,7 +363,7 @@ void() weapon_touch =
 		}
 		hadammo = other.ammo_nails;
 		new = IT_NAILGUN;
-		other.ammo_nails = (other.ammo_nails + SVC_INTERMISSION);
+		other.ammo_nails = (other.ammo_nails + 30);
 	}
 	else
 	{
@@ -375,7 +375,7 @@ void() weapon_touch =
 			}
 			hadammo = other.ammo_rockets;
 			new = IT_SUPER_NAILGUN;
-			other.ammo_nails = (other.ammo_nails + SVC_INTERMISSION);
+			other.ammo_nails = (other.ammo_nails + 30);
 		}
 		else
 		{
@@ -387,7 +387,7 @@ void() weapon_touch =
 				}
 				hadammo = other.ammo_rockets;
 				new = IT_SUPER_SHOTGUN;
-				other.ammo_shells = (other.ammo_shells + TE_LIGHTNING1);
+				other.ammo_shells = (other.ammo_shells + 5);
 			}
 			else
 			{
@@ -399,7 +399,7 @@ void() weapon_touch =
 					}
 					hadammo = other.ammo_rockets;
 					new = IT_ROCKET_LAUNCHER;
-					other.ammo_rockets = (other.ammo_rockets + TE_LIGHTNING1);
+					other.ammo_rockets = (other.ammo_rockets + 5);
 				}
 				else
 				{
@@ -411,7 +411,7 @@ void() weapon_touch =
 						}
 						hadammo = other.ammo_rockets;
 						new = IT_GRENADE_LAUNCHER;
-						other.ammo_rockets = (other.ammo_rockets + TE_LIGHTNING1);
+						other.ammo_rockets = (other.ammo_rockets + 5);
 					}
 					else
 					{
@@ -437,7 +437,7 @@ void() weapon_touch =
 	sprint(other, "You got the ");
 	sprint(other, self.netname);
 	sprint(other, "\n");
-	sound(other, CHAN_ITEM, "weapons/pkup.wav", LASERTARG_ON, ATTN_NORM);
+	sound(other, CHAN_ITEM, "weapons/pkup.wav", 1, ATTN_NORM);
 	stuffcmd(other, "bf\n");
 	bound_other_ammo();
 	old = other.items;
@@ -460,9 +460,9 @@ void() weapon_touch =
 	}
 	self.model = string_null;
 	self.solid = SOLID_NOT;
-	if ((deathmatch == LASERTARG_ON))
+	if ((deathmatch == 1))
 	{
-		self.nextthink = (time + SVC_INTERMISSION);
+		self.nextthink = (time + 30);
 	}
 	self.think = SUB_regen;
 	activator = other;
@@ -506,7 +506,7 @@ void() weapon_grenadelauncher =
 {
 	precache_model("progs/g_rock.mdl");
 	setmodel(self, "progs/g_rock.mdl");
-	self.weapon = AS_MELEE;
+	self.weapon = 3;
 	self.netname = "Grenade Launcher";
 	self.touch = weapon_touch;
 	setsize(self, '-16 -16 0', '16 16 56');
@@ -517,7 +517,7 @@ void() weapon_rocketlauncher =
 {
 	precache_model("progs/g_rock2.mdl");
 	setmodel(self, "progs/g_rock2.mdl");
-	self.weapon = AS_MELEE;
+	self.weapon = 3;
 	self.netname = "Rocket Launcher";
 	self.touch = weapon_touch;
 	setsize(self, '-16 -16 0', '16 16 56');
@@ -528,7 +528,7 @@ void() weapon_lightning =
 {
 	precache_model("progs/g_light.mdl");
 	setmodel(self, "progs/g_light.mdl");
-	self.weapon = AS_MELEE;
+	self.weapon = 3;
 	self.netname = "Thunderbolt";
 	self.touch = weapon_touch;
 	setsize(self, '-16 -16 0', '16 16 56');
@@ -552,7 +552,7 @@ void() ammo_touch =
 	self = other;
 	best = W_BestWeapon();
 	self = stemp;
-	if ((self.weapon == LASERTARG_ON))
+	if ((self.weapon == 1))
 	{
 		if ((other.ammo_shells >= 100))
 		{
@@ -560,7 +560,7 @@ void() ammo_touch =
 		}
 		other.ammo_shells = (other.ammo_shells + self.aflag);
 	}
-	if ((self.weapon == H_MEGA))
+	if ((self.weapon == 2))
 	{
 		if ((other.ammo_nails >= 200))
 		{
@@ -568,7 +568,7 @@ void() ammo_touch =
 		}
 		other.ammo_nails = (other.ammo_nails + self.aflag);
 	}
-	if ((self.weapon == AS_MELEE))
+	if ((self.weapon == 3))
 	{
 		if ((other.ammo_rockets >= 100))
 		{
@@ -576,7 +576,7 @@ void() ammo_touch =
 		}
 		other.ammo_rockets = (other.ammo_rockets + self.aflag);
 	}
-	if ((self.weapon == CF_SELECTED_PIECE))
+	if ((self.weapon == 4))
 	{
 		if ((other.ammo_cells >= 100))
 		{
@@ -588,7 +588,7 @@ void() ammo_touch =
 	sprint(other, "You got the ");
 	sprint(other, self.netname);
 	sprint(other, "\n");
-	sound(other, CHAN_ITEM, "weapons/lock4.wav", LASERTARG_ON, ATTN_NORM);
+	sound(other, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
 	stuffcmd(other, "bf\n");
 	if ((other.weapon == best))
 	{
@@ -604,9 +604,9 @@ void() ammo_touch =
 	self = stemp;
 	self.model = string_null;
 	self.solid = SOLID_NOT;
-	if ((deathmatch == LASERTARG_ON))
+	if ((deathmatch == 1))
 	{
-		self.nextthink = (time + SVC_INTERMISSION);
+		self.nextthink = (time + 30);
 	}
 	self.think = SUB_regen;
 	activator = other;
@@ -629,7 +629,7 @@ void() item_shells =
 		setmodel(self, "maps/b_shell0.bsp");
 		self.aflag = 20;
 	}
-	self.weapon = LASERTARG_ON;
+	self.weapon = 1;
 	self.netname = "shells";
 	setsize(self, '0 0 0', '32 32 56');
 	StartItem();
@@ -650,7 +650,7 @@ void() item_spikes =
 		setmodel(self, "maps/b_nail0.bsp");
 		self.aflag = 25;
 	}
-	self.weapon = H_MEGA;
+	self.weapon = 2;
 	self.netname = "nails";
 	setsize(self, '0 0 0', '32 32 56');
 	StartItem();
@@ -669,9 +669,9 @@ void() item_rockets =
 	{
 		precache_model("maps/b_rock0.bsp");
 		setmodel(self, "maps/b_rock0.bsp");
-		self.aflag = TE_LIGHTNING1;
+		self.aflag = 5;
 	}
-	self.weapon = AS_MELEE;
+	self.weapon = 3;
 	self.netname = "rockets";
 	setsize(self, '0 0 0', '32 32 56');
 	StartItem();
@@ -690,9 +690,9 @@ void() item_cells =
 	{
 		precache_model("maps/b_batt0.bsp");
 		setmodel(self, "maps/b_batt0.bsp");
-		self.aflag = TE_LIGHTNING2;
+		self.aflag = 6;
 	}
-	self.weapon = CF_SELECTED_PIECE;
+	self.weapon = 4;
 	self.netname = "cells";
 	setsize(self, '0 0 0', '32 32 56');
 	StartItem();
@@ -718,7 +718,7 @@ void() item_weapon =
 			setmodel(self, "maps/b_shell0.bsp");
 			self.aflag = 20;
 		}
-		self.weapon = LASERTARG_ON;
+		self.weapon = 1;
 		self.netname = "shells";
 	}
 	if ((self.spawnflags & WEAPON_SPIKES))
@@ -735,7 +735,7 @@ void() item_weapon =
 			setmodel(self, "maps/b_nail0.bsp");
 			self.aflag = 20;
 		}
-		self.weapon = H_MEGA;
+		self.weapon = 2;
 		self.netname = "spikes";
 	}
 	if ((self.spawnflags & WEAPON_ROCKET))
@@ -750,9 +750,9 @@ void() item_weapon =
 		{
 			precache_model("maps/b_rock0.bsp");
 			setmodel(self, "maps/b_rock0.bsp");
-			self.aflag = TE_LIGHTNING1;
+			self.aflag = 5;
 		}
-		self.weapon = AS_MELEE;
+		self.weapon = 3;
 		self.netname = "rockets";
 	}
 	setsize(self, '0 0 0', '32 32 56');
@@ -779,7 +779,7 @@ void() key_touch =
 	sprint(other, "You got the ");
 	sprint(other, self.netname);
 	sprint(other, "\n");
-	sound(other, CHAN_ITEM, self.noise, LASERTARG_ON, ATTN_NORM);
+	sound(other, CHAN_ITEM, self.noise, 1, ATTN_NORM);
 	stuffcmd(other, "bf\n");
 	other.items = (other.items | self.items);
 	if (!coop)
@@ -798,12 +798,12 @@ void() key_setsounds =
 		precache_sound("misc/medkey.wav");
 		self.noise = "misc/medkey.wav";
 	}
-	if ((world.worldtype == LASERTARG_ON))
+	if ((world.worldtype == 1))
 	{
 		precache_sound("misc/runekey.wav");
 		self.noise = "misc/runekey.wav";
 	}
-	if ((world.worldtype == H_MEGA))
+	if ((world.worldtype == 2))
 	{
 		precache_sound2("misc/basekey.wav");
 		self.noise = "misc/basekey.wav";
@@ -820,7 +820,7 @@ void() item_key1 =
 	}
 	else
 	{
-		if ((world.worldtype == LASERTARG_ON))
+		if ((world.worldtype == 1))
 		{
 			precache_model("progs/m_s_key.mdl");
 			setmodel(self, "progs/m_s_key.mdl");
@@ -828,7 +828,7 @@ void() item_key1 =
 		}
 		else
 		{
-			if ((world.worldtype == H_MEGA))
+			if ((world.worldtype == 2))
 			{
 				precache_model2("progs/b_s_key.mdl");
 				setmodel(self, "progs/b_s_key.mdl");
@@ -851,13 +851,13 @@ void() item_key2 =
 		setmodel(self, "progs/w_g_key.mdl");
 		self.netname = "gold key";
 	}
-	if ((world.worldtype == LASERTARG_ON))
+	if ((world.worldtype == 1))
 	{
 		precache_model("progs/m_g_key.mdl");
 		setmodel(self, "progs/m_g_key.mdl");
 		self.netname = "gold runekey";
 	}
-	if ((world.worldtype == H_MEGA))
+	if ((world.worldtype == 2))
 	{
 		precache_model2("progs/b_g_key.mdl");
 		setmodel(self, "progs/b_g_key.mdl");
@@ -884,7 +884,7 @@ void() sigil_touch =
 		return;
 	}
 	centerprint(other, "You got the rune!");
-	sound(other, CHAN_ITEM, self.noise, LASERTARG_ON, ATTN_NORM);
+	sound(other, CHAN_ITEM, self.noise, 1, ATTN_NORM);
 	stuffcmd(other, "bf\n");
 	self.solid = SOLID_NOT;
 	self.model = string_null;
@@ -902,7 +902,7 @@ void() item_sigil =
 	}
 	precache_sound("misc/runekey.wav");
 	self.noise = "misc/runekey.wav";
-	if ((self.spawnflags & LASERTARG_ON))
+	if ((self.spawnflags & 1))
 	{
 		precache_model("progs/end1.mdl");
 		setmodel(self, "progs/end1.mdl");
@@ -912,12 +912,12 @@ void() item_sigil =
 		precache_model2("progs/end2.mdl");
 		setmodel(self, "progs/end2.mdl");
 	}
-	if ((self.spawnflags & CF_SELECTED_PIECE))
+	if ((self.spawnflags & 4))
 	{
 		precache_model2("progs/end3.mdl");
 		setmodel(self, "progs/end3.mdl");
 	}
-	if ((self.spawnflags & CF_HAS_MOVED))
+	if ((self.spawnflags & 8))
 	{
 		precache_model2("progs/end4.mdl");
 		setmodel(self, "progs/end4.mdl");
@@ -948,7 +948,7 @@ void() powerup_touch =
 		self.mdl = self.model;
 		if (((self.classname == "item_artifact_invulnerability") || (self.classname == "item_artifact_invisibility")))
 		{
-			self.nextthink = (time + (60 * TE_LIGHTNING1));
+			self.nextthink = (time + (60 * 5));
 		}
 		else
 		{
@@ -956,30 +956,30 @@ void() powerup_touch =
 		}
 		self.think = SUB_regen;
 	}
-	sound(other, CHAN_VOICE, self.noise, LASERTARG_ON, ATTN_NORM);
+	sound(other, CHAN_VOICE, self.noise, 1, ATTN_NORM);
 	stuffcmd(other, "bf\n");
 	self.solid = SOLID_NOT;
 	other.items = (other.items | self.items);
 	self.model = string_null;
 	if ((self.classname == "item_artifact_envirosuit"))
 	{
-		other.rad_time = LASERTARG_ON;
-		other.radsuit_finished = (time + SVC_INTERMISSION);
+		other.rad_time = 1;
+		other.radsuit_finished = (time + 30);
 	}
 	if ((self.classname == "item_artifact_invulnerability"))
 	{
-		other.invincible_time = LASERTARG_ON;
-		other.invincible_finished = (time + SVC_INTERMISSION);
+		other.invincible_time = 1;
+		other.invincible_finished = (time + 30);
 	}
 	if ((self.classname == "item_artifact_invisibility"))
 	{
-		other.invisible_time = LASERTARG_ON;
-		other.invisible_finished = (time + SVC_INTERMISSION);
+		other.invisible_time = 1;
+		other.invisible_finished = (time + 30);
 	}
 	if ((self.classname == "item_artifact_super_damage"))
 	{
-		other.super_time = LASERTARG_ON;
-		other.super_damage_finished = (time + SVC_INTERMISSION);
+		other.super_time = 1;
+		other.super_damage_finished = (time + 30);
 	}
 	activator = other;
 	SUB_UseTargets();
@@ -1098,7 +1098,7 @@ void() BackpackTouch =
 		sprint(other, " cells  ");
 	}
 	sprint(other, "\n");
-	sound(other, CHAN_ITEM, "weapons/lock4.wav", LASERTARG_ON, ATTN_NORM);
+	sound(other, CHAN_ITEM, "weapons/lock4.wav", 1, ATTN_NORM);
 	stuffcmd(other, "bf\n");
 	remove(self);
 	self = other;

@@ -71,7 +71,7 @@ void() t_movetarget =
 	other = temp;
 	if ((self.classname == "monster_ogre"))
 	{
-		sound(self, CHAN_VOICE, "ogre/ogdrag.wav", LASERTARG_ON, ATTN_IDLE);
+		sound(self, CHAN_VOICE, "ogre/ogdrag.wav", 1, ATTN_IDLE);
 	}
 	self.movetarget = find(world, targetname, other.target);
 	self.goalentity = find(world, targetname, other.target);
@@ -120,7 +120,7 @@ float(entity targ) visible =
 	{
 		return (FALSE);
 	}
-	if ((trace_fraction == LASERTARG_ON))
+	if ((trace_fraction == 1))
 	{
 		return (TRUE);
 	}
@@ -148,7 +148,7 @@ void() HuntTarget =
 	self.think = self.th_run;
 	self.ideal_yaw = vectoyaw((self.enemy.origin - self.origin));
 	self.nextthink = (time + 0.1);
-	SUB_AttackFinished(LASERTARG_ON);
+	SUB_AttackFinished(1);
 };
 
 void() SightSound =
@@ -157,86 +157,86 @@ void() SightSound =
 
 	if ((self.classname == "monster_ogre"))
 	{
-		sound(self, CHAN_VOICE, "ogre/ogwake.wav", LASERTARG_ON, ATTN_NORM);
+		sound(self, CHAN_VOICE, "ogre/ogwake.wav", 1, ATTN_NORM);
 	}
 	else
 	{
 		if ((self.classname == "monster_knight"))
 		{
-			sound(self, CHAN_VOICE, "knight/ksight.wav", LASERTARG_ON, ATTN_NORM);
+			sound(self, CHAN_VOICE, "knight/ksight.wav", 1, ATTN_NORM);
 		}
 		else
 		{
 			if ((self.classname == "monster_shambler"))
 			{
-				sound(self, CHAN_VOICE, "shambler/ssight.wav", LASERTARG_ON, ATTN_NORM);
+				sound(self, CHAN_VOICE, "shambler/ssight.wav", 1, ATTN_NORM);
 			}
 			else
 			{
 				if ((self.classname == "monster_demon1"))
 				{
-					sound(self, CHAN_VOICE, "demon/sight2.wav", LASERTARG_ON, ATTN_NORM);
+					sound(self, CHAN_VOICE, "demon/sight2.wav", 1, ATTN_NORM);
 				}
 				else
 				{
 					if ((self.classname == "monster_wizard"))
 					{
-						sound(self, CHAN_VOICE, "wizard/wsight.wav", LASERTARG_ON, ATTN_NORM);
+						sound(self, CHAN_VOICE, "wizard/wsight.wav", 1, ATTN_NORM);
 					}
 					else
 					{
 						if ((self.classname == "monster_zombie"))
 						{
-							sound(self, CHAN_VOICE, "zombie/z_idle.wav", LASERTARG_ON, ATTN_NORM);
+							sound(self, CHAN_VOICE, "zombie/z_idle.wav", 1, ATTN_NORM);
 						}
 						else
 						{
 							if ((self.classname == "monster_dog"))
 							{
-								sound(self, CHAN_VOICE, "dog/dsight.wav", LASERTARG_ON, ATTN_NORM);
+								sound(self, CHAN_VOICE, "dog/dsight.wav", 1, ATTN_NORM);
 							}
 							else
 							{
 								if ((self.classname == "monster_hell_knight"))
 								{
-									sound(self, CHAN_VOICE, "hknight/sight1.wav", LASERTARG_ON, ATTN_NORM);
+									sound(self, CHAN_VOICE, "hknight/sight1.wav", 1, ATTN_NORM);
 								}
 								else
 								{
 									if ((self.classname == "monster_tarbaby"))
 									{
-										sound(self, CHAN_VOICE, "blob/sight1.wav", LASERTARG_ON, ATTN_NORM);
+										sound(self, CHAN_VOICE, "blob/sight1.wav", 1, ATTN_NORM);
 									}
 									else
 									{
 										if ((self.classname == "monster_vomit"))
 										{
-											sound(self, CHAN_VOICE, "blob/sight1.wav", LASERTARG_ON, ATTN_NORM);
+											sound(self, CHAN_VOICE, "blob/sight1.wav", 1, ATTN_NORM);
 										}
 										else
 										{
 											if ((self.classname == "monster_enforcer"))
 											{
-												rsnd = rint((random() * AS_MELEE));
-												if ((rsnd == LASERTARG_ON))
+												rsnd = rint((random() * 3));
+												if ((rsnd == 1))
 												{
-													sound(self, CHAN_VOICE, "enforcer/sight1.wav", LASERTARG_ON, ATTN_NORM);
+													sound(self, CHAN_VOICE, "enforcer/sight1.wav", 1, ATTN_NORM);
 												}
 												else
 												{
-													if ((rsnd == AS_SLIDING))
+													if ((rsnd == 2))
 													{
-														sound(self, CHAN_VOICE, "enforcer/sight2.wav", LASERTARG_ON, ATTN_NORM);
+														sound(self, CHAN_VOICE, "enforcer/sight2.wav", 1, ATTN_NORM);
 													}
 													else
 													{
 														if ((rsnd == 0))
 														{
-															sound(self, CHAN_VOICE, "enforcer/sight3.wav", LASERTARG_ON, ATTN_NORM);
+															sound(self, CHAN_VOICE, "enforcer/sight3.wav", 1, ATTN_NORM);
 														}
 														else
 														{
-															sound(self, CHAN_VOICE, "enforcer/sight4.wav", LASERTARG_ON, ATTN_NORM);
+															sound(self, CHAN_VOICE, "enforcer/sight4.wav", 1, ATTN_NORM);
 														}
 													}
 												}
@@ -245,13 +245,13 @@ void() SightSound =
 											{
 												if ((self.classname == "monster_army"))
 												{
-													sound(self, CHAN_VOICE, "soldier/sight1.wav", LASERTARG_ON, ATTN_NORM);
+													sound(self, CHAN_VOICE, "soldier/sight1.wav", 1, ATTN_NORM);
 												}
 												else
 												{
 													if ((self.classname == "monster_shalrath"))
 													{
-														sound(self, CHAN_VOICE, "shalrath/sight.wav", LASERTARG_ON, ATTN_NORM);
+														sound(self, CHAN_VOICE, "shalrath/sight.wav", 1, ATTN_NORM);
 													}
 												}
 											}
@@ -274,7 +274,7 @@ void() FoundTarget =
 		sight_entity = self;
 		sight_entity_time = time;
 	}
-	self.show_hostile = (time + LASERTARG_ON);
+	self.show_hostile = (time + 1);
 	SightSound();
 	HuntTarget();
 };
@@ -393,7 +393,7 @@ void(float dist) ai_walk =
 	move_vec = (self.goalentity.origin - self.origin);
 	move_vec_z = 0;
 	move_vec = (normalize(move_vec) * dist);
-	if (((dist >= ftemp) || (ftemp <= CF_HAS_MOVED)))
+	if (((dist >= ftemp) || (ftemp <= 8)))
 	{
 		if (BoardPieceEntity(self))
 			SetBoardPieceOrigin(self);
@@ -424,7 +424,7 @@ void(float dist) ai_walk =
 		}
 		if ((self.angles_y == self.orig_angle_y))
 		{
-			if (((!game_checkers && (self.classname == "chess_pawn")) && ((GetY(self.location) == CF_HAS_MOVED) || (GetY(self.location) == LASERTARG_ON))))
+			if (((!game_checkers && (self.classname == "chess_pawn")) && ((GetY(self.location) == 8) || (GetY(self.location) == 1))))
 			{
 				become_queen();
 				if (current_turn.is_bot)
@@ -435,7 +435,7 @@ void(float dist) ai_walk =
 				mysprint(self.owner, "Pawn Promotion!\nPress Del to cycle piece\n");
 				mysprint(self.owner, "Click to promote\n");
 				mycentreprint(self.owner, "Promoting to: Queen\n");
-				Queening = LASERTARG_ON;
+				Queening = 1;
 			}
 			self.th_stand();
 			if (king_castle_move_flag)
@@ -444,7 +444,7 @@ void(float dist) ai_walk =
 				castle_to_move.location = castle_destination;
 				SetBoardPieceOrigin(castle_to_move);
 				spawn_tfog(castle_to_move.origin);
-				sound(castle_to_move, CHAN_AUTO, "misc/r_tele4.wav", LASERTARG_ON, ATTN_NORM);
+				sound(castle_to_move, CHAN_AUTO, "misc/r_tele4.wav", 1, ATTN_NORM);
 			}
 			king_castle_move_flag = 0;
 			if (!Queening)
@@ -614,7 +614,7 @@ void() ai_run_slide =
 	{
 		return;
 	}
-	self.lefty = (LASERTARG_ON - self.lefty);
+	self.lefty = (1 - self.lefty);
 	walkmove((self.ideal_yaw - ofs), movedist);
 };
 
@@ -664,12 +664,12 @@ void(float dist) ai_run =
 	enemy_vis = visible(self.enemy);
 	if (enemy_vis)
 	{
-		self.search_time = (time + TE_LIGHTNING1);
+		self.search_time = (time + 5);
 	}
 	enemy_infront = infront(self.enemy);
 	enemy_range = range(self.enemy);
 	enemy_yaw = vectoyaw((self.enemy.origin - self.origin));
-	if (((vlen((self.origin - self.enemy.origin)) > (IT_LIGHTNING * AS_MELEE)) && !king_dead))
+	if (((vlen((self.origin - self.enemy.origin)) > (64 * 3)) && !king_dead))
 	{
 		self.attack_state = AS_MISSILE;
 	}
@@ -700,7 +700,7 @@ void(float dist) ai_run =
 	{
 		goal_vec = (self.goalentity.origin - self.origin);
 		goal_vec_z = 0;
-		if ((vlen(goal_vec) > CF_TIME_NOTIFY))
+		if ((vlen(goal_vec) > 32))
 		{
 			goal_vec = normalize(goal_vec);
 			setorigin(self, (self.origin + (goal_vec * dist)));

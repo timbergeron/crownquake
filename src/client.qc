@@ -86,7 +86,7 @@ entity() FindIntermission =
 	spot = find(world, classname, "info_intermission");
 	if (spot)
 	{
-		cyc = (random() * WEAPON_SPIKES);
+		cyc = (random() * 4);
 		while ((cyc > 1))
 		{
 			spot = find(spot, classname, "info_intermission");
@@ -134,13 +134,13 @@ void() ExitIntermission =
 	}
 	intermission_exittime = (time + 1);
 	intermission_running = (intermission_running + 1);
-	if ((intermission_running == WEAPON_ROCKET))
+	if ((intermission_running == 2))
 	{
 		if ((world.model == "maps/e1m7.bsp"))
 		{
 			WriteByte(MSG_ALL, SVC_CDTRACK);
-			WriteByte(MSG_ALL, WEAPON_ROCKET);
-			WriteByte(MSG_ALL, AS_MELEE);
+			WriteByte(MSG_ALL, 2);
+			WriteByte(MSG_ALL, 3);
 			if (!cvar("registered"))
 			{
 				WriteByte(MSG_ALL, SVC_FINALE);
@@ -158,8 +158,8 @@ void() ExitIntermission =
 			if ((world.model == "maps/e2m6.bsp"))
 			{
 				WriteByte(MSG_ALL, SVC_CDTRACK);
-				WriteByte(MSG_ALL, WEAPON_ROCKET);
-				WriteByte(MSG_ALL, AS_MELEE);
+				WriteByte(MSG_ALL, 2);
+				WriteByte(MSG_ALL, 3);
 				WriteByte(MSG_ALL, SVC_FINALE);
 				WriteString(MSG_ALL, "The Rune of Black Magic throbs evilly in\nyour hand and whispers dark thoughts\ninto your brain. You learn the inmost\nlore of the Hell-Mother; Shub-Niggurath!\nYou now know that she is behind all the\nterrible plotting which has led to so\nmuch death and horror. But she is not\ninviolate! Armed with this Rune, you\nrealize that once all four Runes are\ncombined, the gate to Shub-Niggurath's\nPit will open, and you can face the\nWitch-Goddess herself in her frightful\notherworld cathedral.");
 				return;
@@ -169,8 +169,8 @@ void() ExitIntermission =
 				if ((world.model == "maps/e3m6.bsp"))
 				{
 					WriteByte(MSG_ALL, SVC_CDTRACK);
-					WriteByte(MSG_ALL, WEAPON_ROCKET);
-					WriteByte(MSG_ALL, AS_MELEE);
+					WriteByte(MSG_ALL, 2);
+					WriteByte(MSG_ALL, 3);
 					WriteByte(MSG_ALL, SVC_FINALE);
 					WriteString(MSG_ALL, "The charred viscera of diabolic horrors\nbubble viscously as you seize the Rune\nof Hell Magic. Its heat scorches your\nhand, and its terrible secrets blight\nyour mind. Gathering the shreds of your\ncourage, you shake the devil's shackles\nfrom your soul, and become ever more\nhard and determined to destroy the\nhideous creatures whose mere existence\nthreatens the souls and psyches of all\nthe population of Earth.");
 					return;
@@ -180,8 +180,8 @@ void() ExitIntermission =
 					if ((world.model == "maps/e4m7.bsp"))
 					{
 						WriteByte(MSG_ALL, SVC_CDTRACK);
-						WriteByte(MSG_ALL, WEAPON_ROCKET);
-						WriteByte(MSG_ALL, AS_MELEE);
+						WriteByte(MSG_ALL, 2);
+						WriteByte(MSG_ALL, 3);
 						WriteByte(MSG_ALL, SVC_FINALE);
 						WriteString(MSG_ALL, "Despite the awful might of the Elder\nWorld, you have achieved the Rune of\nElder Magic, capstone of all types of\narcane wisdom. Beyond good and evil,\nbeyond life and death, the Rune\npulsates, heavy with import. Patient and\npotent, the Elder Being Shub-Niggurath\nweaves her dire plans to clear off all\nlife from the Earth, and bring her own\nfoul offspring to our world! For all the\ndwellers in these nightmare dimensions\nare her descendants! Once all Runes of\nmagic power are united, the energy\nbehind them will blast open the Gateway\nto Shub-Niggurath, and you can travel\nthere to foil the Hell-Mother's plots\nin person.");
 						return;
@@ -191,7 +191,7 @@ void() ExitIntermission =
 		}
 		GotoNextMap();
 	}
-	if ((intermission_running == AS_MELEE))
+	if ((intermission_running == 3))
 	{
 		if (!cvar("registered"))
 		{
@@ -228,15 +228,15 @@ void() execute_changelevel =
 	intermission_running = 1;
 	if (deathmatch)
 	{
-		intermission_exittime = (time + TE_LIGHTNING1);
+		intermission_exittime = (time + 5);
 	}
 	else
 	{
-		intermission_exittime = (time + WEAPON_ROCKET);
+		intermission_exittime = (time + 2);
 	}
 	WriteByte(MSG_ALL, SVC_CDTRACK);
-	WriteByte(MSG_ALL, AS_MELEE);
-	WriteByte(MSG_ALL, AS_MELEE);
+	WriteByte(MSG_ALL, 3);
+	WriteByte(MSG_ALL, 3);
 	pos = FindIntermission();
 	other = find(world, classname, "player");
 	while ((other != world))
@@ -323,7 +323,7 @@ void() ClientKill =
 	bprint(" suicides\n");
 	set_suicide_frame();
 	self.modelindex = modelindex_player;
-	self.frags = (self.frags - WEAPON_ROCKET);
+	self.frags = (self.frags - 2);
 	respawn();
 };
 
@@ -377,7 +377,7 @@ void() PutClientInServer =
 	self.max_health = 100;
 	self.flags = (((FL_CLIENT | FL_SWIM) | FL_FLY) | FL_GODMODE);
 	self.air_finished = (time + 12);
-	self.dmg = WEAPON_ROCKET;
+	self.dmg = 2;
 	self.super_damage_finished = 0;
 	self.radsuit_finished = 0;
 	self.invisible_finished = 0;
@@ -494,7 +494,7 @@ void() PutClientInServer =
 			{
 				player2 = self;
 				time_per_turn = cvar("timelimit");
-				self.team = WEAPON_ROCKET;
+				self.team = 2;
 				self.chess_team = spot.chess_team;
 				remove(spot);
 				AllocateMonsters(self);
@@ -611,24 +611,24 @@ void() NextLevel =
 			}
 			else
 			{
-				if (!(serverflags & WEAPON_ROCKET))
+				if (!(serverflags & 2))
 				{
 					mapname = "e2m1";
-					serverflags = (serverflags + WEAPON_ROCKET);
+					serverflags = (serverflags + 2);
 				}
 				else
 				{
-					if (!(serverflags & WEAPON_SPIKES))
+					if (!(serverflags & 4))
 					{
 						mapname = "e3m1";
-						serverflags = (serverflags + WEAPON_SPIKES);
+						serverflags = (serverflags + 4);
 					}
 					else
 					{
-						if (!(serverflags & WEAPON_BIG))
+						if (!(serverflags & 8))
 						{
 							mapname = "e4m1";
-							serverflags = (serverflags + WEAPON_BIG);
+							serverflags = (serverflags + 8);
 						}
 						else
 						{
@@ -730,7 +730,7 @@ void() PlayerJump =
 	{
 		return;
 	}
-	if ((self.waterlevel >= WEAPON_ROCKET))
+	if ((self.waterlevel >= 2))
 	{
 		if ((self.watertype == CONTENT_WATER))
 		{
@@ -787,7 +787,7 @@ void() WaterMove =
 	{
 		return;
 	}
-	if ((self.waterlevel != AS_MELEE))
+	if ((self.waterlevel != 3))
 	{
 		if ((self.air_finished < time))
 		{
@@ -795,13 +795,13 @@ void() WaterMove =
 		}
 		else
 		{
-			if ((self.air_finished < (time + TE_LIGHTNING3)))
+			if ((self.air_finished < (time + 9)))
 			{
 				sound(self, CHAN_VOICE, "player/gasp1.wav", 1, ATTN_NORM);
 			}
 		}
 		self.air_finished = (time + 12);
-		self.dmg = WEAPON_ROCKET;
+		self.dmg = 2;
 	}
 	else
 	{
@@ -809,7 +809,7 @@ void() WaterMove =
 		{
 			if ((self.pain_finished < time))
 			{
-				self.dmg = (self.dmg + WEAPON_ROCKET);
+				self.dmg = (self.dmg + 2);
 				if ((self.dmg > 15))
 				{
 					self.dmg = 10;
@@ -850,7 +850,7 @@ void() WaterMove =
 			if (((self.dmgtime < time) && (self.radsuit_finished < time)))
 			{
 				self.dmgtime = (time + 1);
-				T_Damage(self, world, world, (WEAPON_SPIKES * self.waterlevel));
+				T_Damage(self, world, world, (4 * self.waterlevel));
 			}
 		}
 	}
@@ -884,14 +884,14 @@ void() CheckWaterJump =
 
 	makevectors(self.angles);
 	start = self.origin;
-	start_z = (start_z + WEAPON_BIG);
+	start_z = (start_z + 8);
 	v_forward_z = 0;
 	normalize(v_forward);
 	end = (start + (v_forward * 24));
 	traceline(start, end, TRUE, self);
 	if ((trace_fraction < 1))
 	{
-		start_z = ((start_z + self.maxs_z) - WEAPON_BIG);
+		start_z = ((start_z + self.maxs_z) - 8);
 		end = (start + (v_forward * 24));
 		self.movedir = (trace_plane_normal * -50);
 		traceline(start, end, TRUE, self);
@@ -900,7 +900,7 @@ void() CheckWaterJump =
 			self.flags = (self.flags | FL_WATERJUMP);
 			self.velocity_z = 225;
 			self.flags = (self.flags - (self.flags & FL_JUMPRELEASED));
-			self.teleport_time = (time + WEAPON_ROCKET);
+			self.teleport_time = (time + 2);
 			return;
 		}
 	}
@@ -947,7 +947,7 @@ void() PlayerPreThink =
 	if (pregame_fly)
 	{
 		self.movetype = MOVETYPE_NOCLIP;
-		self.finaldest_y = MOVETYPE_NOCLIP;
+		self.finaldest_y = 8;
 		self.solid = SOLID_NOT;
 		self.flags = (self.flags | FL_FLY);
 		self.flags = (self.flags | FL_GODMODE);
@@ -958,7 +958,7 @@ void() PlayerPreThink =
 	else if (((self.movetype == MOVETYPE_NOCLIP) && !self.spectator))
 	{
 		self.movetype = MOVETYPE_FLY;
-		self.finaldest_y = MOVETYPE_FLY;
+		self.finaldest_y = 5;
 	}
 	if ((self.flags & FL_FLY))
 	{
@@ -1040,9 +1040,9 @@ void() CheckPowerups =
 		if ((self.invisible_sound < time))
 		{
 			sound(self, CHAN_AUTO, "items/inv3.wav", 0.5, ATTN_IDLE);
-			self.invisible_sound = (time + ((random() * AS_MELEE) + 1));
+			self.invisible_sound = (time + ((random() * 3) + 1));
 		}
-		if ((self.invisible_finished < (time + AS_MELEE)))
+		if ((self.invisible_finished < (time + 3)))
 		{
 			if ((self.invisible_time == 1))
 			{
@@ -1072,7 +1072,7 @@ void() CheckPowerups =
 	}
 	if (self.invincible_finished)
 	{
-		if ((self.invincible_finished < (time + AS_MELEE)))
+		if ((self.invincible_finished < (time + 3)))
 		{
 			if ((self.invincible_time == 1))
 			{
@@ -1104,7 +1104,7 @@ void() CheckPowerups =
 	}
 	if (self.super_damage_finished)
 	{
-		if ((self.super_damage_finished < (time + AS_MELEE)))
+		if ((self.super_damage_finished < (time + 3)))
 		{
 			if ((self.super_time == 1))
 			{
@@ -1137,7 +1137,7 @@ void() CheckPowerups =
 	if (self.radsuit_finished)
 	{
 		self.air_finished = (time + 12);
-		if ((self.radsuit_finished < (time + AS_MELEE)))
+		if ((self.radsuit_finished < (time + 3)))
 		{
 			if ((self.rad_time == 1))
 			{
@@ -1189,7 +1189,7 @@ void() PlayerPostThink =
 		else
 		{
 			trace_endpos = (self.origin + (self.last_vel * frametime));
-			traceline((trace_endpos + (trace_plane_normal * CF_CHECK_NOTIFY)), trace_endpos, TRUE, world);
+			traceline((trace_endpos + (trace_plane_normal * 16)), trace_endpos, TRUE, world);
 			trace_endpos = (trace_endpos + (trace_plane_normal * 1));
 			setorigin(self, trace_endpos);
 		}
@@ -1202,7 +1202,7 @@ void() PlayerPostThink =
 	{
 		setorigin(current_turn, self.origin);
 		current_turn.angles = self.v_angle;
-		current_turn.angles_x = (CONTENT_EMPTY * current_turn.angles_x);
+		current_turn.angles_x = (-1 * current_turn.angles_x);
 	}
 	W_WeaponFrame();
 	if (!(self.flags & FL_ONGROUND))
@@ -1289,7 +1289,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				if ((((teamplay == WEAPON_ROCKET) && (targ.team > 0)) && (targ.team == attacker.team)))
+				if ((((teamplay == 2) && (targ.team > 0)) && (targ.team == attacker.team)))
 				{
 					if ((rnum < 0.25))
 					{
@@ -1322,32 +1322,32 @@ void(entity targ, entity attacker) ClientObituary =
 				{
 					attacker.frags = (attacker.frags + 1);
 					rnum = attacker.weapon;
-					if ((rnum == IT_AXE))
+					if ((rnum == 4096))
 					{
 						deathstring = " was ax-murdered by ";
 						deathstring2 = "\n";
 					}
-					if ((rnum == IT_SHOTGUN))
+					if ((rnum == 1))
 					{
 						deathstring = " chewed on ";
 						deathstring2 = "'s boomstick\n";
 					}
-					if ((rnum == IT_SUPER_SHOTGUN))
+					if ((rnum == 2))
 					{
 						deathstring = " ate 2 loads of ";
 						deathstring2 = "'s buckshot\n";
 					}
-					if ((rnum == IT_NAILGUN))
+					if ((rnum == 4))
 					{
 						deathstring = " was nailed by ";
 						deathstring2 = "\n";
 					}
-					if ((rnum == IT_SUPER_NAILGUN))
+					if ((rnum == 8))
 					{
 						deathstring = " was punctured by ";
 						deathstring2 = "\n";
 					}
-					if ((rnum == IT_GRENADE_LAUNCHER))
+					if ((rnum == 16))
 					{
 						deathstring = " eats ";
 						deathstring2 = "'s pineapple\n";
@@ -1357,7 +1357,7 @@ void(entity targ, entity attacker) ClientObituary =
 							deathstring2 = "'s grenade\n";
 						}
 					}
-					if ((rnum == IT_ROCKET_LAUNCHER))
+					if ((rnum == 32))
 					{
 						deathstring = " rides ";
 						deathstring2 = "'s rocket\n";
@@ -1367,7 +1367,7 @@ void(entity targ, entity attacker) ClientObituary =
 							deathstring2 = "'s rocket\n";
 						}
 					}
-					if ((rnum == IT_LIGHTNING))
+					if ((rnum == 64))
 					{
 						deathstring = " accepts ";
 						if ((attacker.waterlevel > 1))
@@ -1485,7 +1485,7 @@ void(entity targ, entity attacker) ClientObituary =
 				return;
 			}
 			rnum = targ.watertype;
-			if ((rnum == CONTENT_WATER))
+			if ((rnum == -3))
 			{
 				if ((random() < 0.5))
 				{
@@ -1499,7 +1499,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				if ((rnum == CONTENT_SLIME))
+				if ((rnum == -4))
 				{
 					if ((random() < 0.5))
 					{
@@ -1513,7 +1513,7 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					if ((rnum == CONTENT_LAVA))
+					if ((rnum == -5))
 					{
 						if ((targ.health < -15))
 						{

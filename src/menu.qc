@@ -460,7 +460,7 @@ void(entity loser) Menu_ResignSide =
 	if ((winner != world))
 	{
 		mycentreprint(winner, "YOU HAVE WON!");
-		winner.skin = SPAWN_CRUCIFIED;
+		winner.skin = 1;
 	}
 	mycentreprint(loser, "You have resigned.");
 	loser.skin = 0;

@@ -81,12 +81,12 @@ void() func_button =
 		precache_sound("buttons/switch21.wav");
 		self.noise = "buttons/switch21.wav";
 	}
-	if ((self.sounds == WEAPON_ROCKET))
+	if ((self.sounds == 2))
 	{
 		precache_sound("buttons/switch02.wav");
 		self.noise = "buttons/switch02.wav";
 	}
-	if ((self.sounds == AS_MELEE))
+	if ((self.sounds == 3))
 	{
 		precache_sound("buttons/switch04.wav");
 		self.noise = "buttons/switch04.wav";
@@ -117,7 +117,7 @@ void() func_button =
 	}
 	if (!self.lip)
 	{
-		self.lip = DOOR_DONT_LINK;
+		self.lip = 4;
 	}
 	self.state = STATE_BOTTOM;
 	self.pos1 = self.origin;

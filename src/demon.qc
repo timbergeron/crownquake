@@ -74,27 +74,27 @@ void() demon1_walk1 = [ 13, demon1_walk2 ]
 
 void() demon1_walk2 = [ 14, demon1_walk3 ]
 {
-	ai_walk(TE_LIGHTNING2);
+	ai_walk(6);
 };
 
 void() demon1_walk3 = [ 15, demon1_walk4 ]
 {
-	ai_walk(TE_LIGHTNING2);
+	ai_walk(6);
 };
 
 void() demon1_walk4 = [ 16, demon1_walk5 ]
 {
-	ai_walk(TE_WIZSPIKE);
+	ai_walk(7);
 };
 
 void() demon1_walk5 = [ 17, demon1_walk6 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() demon1_walk6 = [ 18, demon1_walk7 ]
 {
-	ai_walk(TE_LIGHTNING2);
+	ai_walk(6);
 };
 
 void() demon1_walk7 = [ 19, demon1_walk8 ]
@@ -157,7 +157,7 @@ void() demon1_jump4 = [ 30, demon1_jump5 ]
 	ai_face();
 	self.touch = Demon_JumpTouch;
 	makevectors(self.angles);
-	self.origin_z = (self.origin_z + SPAWNFLAG_SUPERSPIKE);
+	self.origin_z = (self.origin_z + 1);
 	self.velocity = ((v_forward * 200) + '0 0 250');
 	if ((self.flags & FL_ONGROUND))
 	{
@@ -187,7 +187,7 @@ void() demon1_jump9 = [ 35, demon1_jump10 ]
 
 void() demon1_jump10 = [ 36, demon1_jump1 ]
 {
-	self.nextthink = (time + AS_MELEE);
+	self.nextthink = (time + 3);
 };
 
 void() demon1_jump11 = [ 37, demon1_jump12 ]
@@ -200,7 +200,7 @@ void() demon1_jump12 = [ 38, demon1_run1 ]
 
 void() demon1_atta1 = [ 54, demon1_atta2 ]
 {
-	ai_charge(SECRET_1ST_DOWN);
+	ai_charge(4);
 };
 
 void() demon1_atta2 = [ 55, demon1_atta3 ]
@@ -215,23 +215,23 @@ void() demon1_atta3 = [ 56, demon1_atta4 ]
 
 void() demon1_atta4 = [ 57, demon1_atta5 ]
 {
-	ai_charge(SPAWNFLAG_SUPERSPIKE);
+	ai_charge(1);
 };
 
 void() demon1_atta5 = [ 58, demon1_atta6 ]
 {
-	ai_charge(SPAWNFLAG_LASER);
+	ai_charge(2);
 	Demon_Melee(200);
 };
 
 void() demon1_atta6 = [ 59, demon1_atta7 ]
 {
-	ai_charge(SPAWNFLAG_SUPERSPIKE);
+	ai_charge(1);
 };
 
 void() demon1_atta7 = [ 60, demon1_atta8 ]
 {
-	ai_charge(TE_LIGHTNING2);
+	ai_charge(6);
 };
 
 void() demon1_atta8 = [ 61, demon1_atta9 ]
@@ -241,12 +241,12 @@ void() demon1_atta8 = [ 61, demon1_atta9 ]
 
 void() demon1_atta9 = [ 62, demon1_atta10 ]
 {
-	ai_charge(SECRET_1ST_DOWN);
+	ai_charge(4);
 };
 
 void() demon1_atta10 = [ 63, demon1_atta11 ]
 {
-	ai_charge(SPAWNFLAG_LASER);
+	ai_charge(2);
 };
 
 void() demon1_atta11 = [ 64, demon1_atta12 ]
@@ -256,7 +256,7 @@ void() demon1_atta11 = [ 64, demon1_atta12 ]
 
 void() demon1_atta12 = [ 65, demon1_atta13 ]
 {
-	ai_charge(TE_LIGHTNING1);
+	ai_charge(5);
 };
 
 void() demon1_atta13 = [ 66, demon1_atta14 ]
@@ -266,12 +266,12 @@ void() demon1_atta13 = [ 66, demon1_atta14 ]
 
 void() demon1_atta14 = [ 67, demon1_atta15 ]
 {
-	ai_charge(SECRET_1ST_DOWN);
+	ai_charge(4);
 };
 
 void() demon1_atta15 = [ 68, demon1_run1 ]
 {
-	ai_charge(SECRET_1ST_DOWN);
+	ai_charge(4);
 };
 
 void() demon1_pain1 = [ 39, demon1_pain2 ]
@@ -308,14 +308,14 @@ void(entity attacker, float damage) demon1_pain =
 	{
 		return;
 	}
-	self.pain_finished = (time + SPAWNFLAG_SUPERSPIKE);
-	sound(self, CHAN_VOICE, "demon/dpain1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	self.pain_finished = (time + 1);
+	sound(self, CHAN_VOICE, "demon/dpain1.wav", 1, ATTN_NORM);
 	demon1_pain1();
 };
 
 void() demon1_die1 = [ 45, demon1_die2 ]
 {
-	sound(self, CHAN_VOICE, "demon/ddeath.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "demon/ddeath.wav", 1, ATTN_NORM);
 };
 
 void() demon1_die2 = [ 46, demon1_die3 ]
@@ -360,7 +360,7 @@ void() demon_die =
 {
 	if ((self.health < -80))
 	{
-		sound(self, CHAN_VOICE, "player/udeath.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 		ThrowHead("progs/h_demon.mdl", self.health);
 		ThrowGib("progs/gib1.mdl", self.health);
 		ThrowGib("progs/gib1.mdl", self.health);
@@ -407,7 +407,7 @@ void() monster_demon1 =
 
 float() CheckDemonMelee =
 {
-	if (((enemy_range == RANGE_MELEE) && (vlen((self.origin - self.enemy.origin)) < DOOR_TOGGLE)))
+	if (((enemy_range == RANGE_MELEE) && (vlen((self.origin - self.enemy.origin)) < 32)))
 	{
 		self.attack_state = AS_MELEE;
 		return (TRUE);
@@ -431,7 +431,7 @@ float() CheckDemonJump =
 	dist = (self.enemy.origin - self.origin);
 	dist_z = 0;
 	d = vlen(dist);
-	if ((d < DOOR_TOGGLE))
+	if ((d < 32))
 	{
 		return (FALSE);
 	}
@@ -457,7 +457,7 @@ float() DemonCheckAttack =
 	if (CheckDemonJump())
 	{
 		self.attack_state = AS_MISSILE;
-		sound(self, CHAN_VOICE, "demon/djump.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_VOICE, "demon/djump.wav", 1, ATTN_NORM);
 		return (TRUE);
 	}
 	return (FALSE);
@@ -479,11 +479,11 @@ void(float side) Demon_Melee =
 	{
 		return;
 	}
-	sound(self, CHAN_WEAPON, "demon/dhit2.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
-	ldmg = (10 + (TE_LIGHTNING1 * random()));
+	sound(self, CHAN_WEAPON, "demon/dhit2.wav", 1, ATTN_NORM);
+	ldmg = (10 + (5 * random()));
 	T_Damage(self.enemy, self, self, ldmg);
 	makevectors(self.angles);
-	SpawnMeatSpray((self.origin + (v_forward * SECRET_YES_SHOOT)), (side * v_right));
+	SpawnMeatSpray((self.origin + (v_forward * 16)), (side * v_right));
 };
 
 void() Demon_JumpTouch =
@@ -522,7 +522,7 @@ void() grab_jump4 = [ 30, grab_jump5 ]
 	ai_face();
 	self.touch = Grabber_JumpTouch;
 	makevectors(self.angles);
-	self.origin_z = (self.origin_z + SPAWNFLAG_SUPERSPIKE);
+	self.origin_z = (self.origin_z + 1);
 	self.velocity = ((v_forward * 200) + '0 0 20');
 	if ((self.flags & FL_ONGROUND))
 	{
@@ -603,7 +603,7 @@ void() grab_walk1 = [ 13, grab_walk2 ]
 
 void() grab_walk2 = [ 14, grab_walk3 ]
 {
-	ai_walk(TE_LIGHTNING2);
+	ai_walk(6);
 	gborg_x = self.origin_x;
 	gborg_y = self.origin_y;
 	gborg_z = GetBody.origin_z;
@@ -612,7 +612,7 @@ void() grab_walk2 = [ 14, grab_walk3 ]
 
 void() grab_walk3 = [ 15, grab_walk4 ]
 {
-	ai_walk(TE_LIGHTNING2);
+	ai_walk(6);
 	gborg_x = self.origin_x;
 	gborg_y = self.origin_y;
 	gborg_z = GetBody.origin_z;
@@ -621,7 +621,7 @@ void() grab_walk3 = [ 15, grab_walk4 ]
 
 void() grab_walk4 = [ 16, grab_walk5 ]
 {
-	ai_walk(TE_WIZSPIKE);
+	ai_walk(7);
 	gborg_x = self.origin_x;
 	gborg_y = self.origin_y;
 	gborg_z = GetBody.origin_z;
@@ -630,7 +630,7 @@ void() grab_walk4 = [ 16, grab_walk5 ]
 
 void() grab_walk5 = [ 17, grab_walk6 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 	gborg_x = self.origin_x;
 	gborg_y = self.origin_y;
 	gborg_z = GetBody.origin_z;
@@ -639,7 +639,7 @@ void() grab_walk5 = [ 17, grab_walk6 ]
 
 void() grab_walk6 = [ 18, grab_walk7 ]
 {
-	ai_walk(TE_LIGHTNING2);
+	ai_walk(6);
 	gborg_x = self.origin_x;
 	gborg_y = self.origin_y;
 	gborg_z = GetBody.origin_z;

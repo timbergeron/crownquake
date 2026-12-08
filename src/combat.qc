@@ -9,7 +9,7 @@ float(entity targ, entity inflictor) CanDamage =
 	if ((targ.movetype == MOVETYPE_PUSH))
 	{
 		traceline(inflictor.origin, (0.5 * (targ.absmin + targ.absmax)), TRUE, self);
-		if ((trace_fraction == LASERTARG_ON))
+		if ((trace_fraction == 1))
 		{
 			return (TRUE);
 		}
@@ -20,27 +20,27 @@ float(entity targ, entity inflictor) CanDamage =
 		return (FALSE);
 	}
 	traceline(inflictor.origin, targ.origin, TRUE, self);
-	if ((trace_fraction == LASERTARG_ON))
+	if ((trace_fraction == 1))
 	{
 		return (TRUE);
 	}
 	traceline(inflictor.origin, (targ.origin + '15 15 0'), TRUE, self);
-	if ((trace_fraction == LASERTARG_ON))
+	if ((trace_fraction == 1))
 	{
 		return (TRUE);
 	}
 	traceline(inflictor.origin, (targ.origin + '-15 -15 0'), TRUE, self);
-	if ((trace_fraction == LASERTARG_ON))
+	if ((trace_fraction == 1))
 	{
 		return (TRUE);
 	}
 	traceline(inflictor.origin, (targ.origin + '-15 15 0'), TRUE, self);
-	if ((trace_fraction == LASERTARG_ON))
+	if ((trace_fraction == 1))
 	{
 		return (TRUE);
 	}
 	traceline(inflictor.origin, (targ.origin + '15 -15 0'), TRUE, self);
-	if ((trace_fraction == LASERTARG_ON))
+	if ((trace_fraction == 1))
 	{
 		return (TRUE);
 	}
@@ -60,7 +60,7 @@ void(entity targ, entity attacker) Killed =
 	self.enemy = attacker;
 	if ((self.flags & FL_MONSTER))
 	{
-		killed_monsters = (killed_monsters + LASERTARG_ON);
+		killed_monsters = (killed_monsters + 1);
 		WriteByte(MSG_ALL, SVC_KILLEDMONSTER);
 	}
 	ClientObituary(self, attacker);
@@ -96,7 +96,7 @@ void(entity targ, entity inflictor, entity attacker, float damage) T_Damage =
 	damage_attacker = attacker;
 	if (!king_dead)
 	{
-		damage = (damage * CF_SELECTED_PIECE);
+		damage = (damage * 4);
 		if ((targ != current_selected.enemy))
 		{
 			damage = 0;
@@ -121,7 +121,7 @@ void(entity targ, entity inflictor, entity attacker, float damage) T_Damage =
 	{
 		dir = (targ.origin - ((inflictor.absmin + inflictor.absmax) * 0.5));
 		dir = normalize(dir);
-		targ.velocity = (targ.velocity + ((dir * damage) * CF_HAS_MOVED));
+		targ.velocity = (targ.velocity + ((dir * damage) * 8));
 	}
 	if ((targ.flags & FL_GODMODE))
 	{
@@ -131,12 +131,12 @@ void(entity targ, entity inflictor, entity attacker, float damage) T_Damage =
 	{
 		if ((self.invincible_sound < time))
 		{
-			sound(targ, CHAN_ITEM, "items/protect3.wav", LASERTARG_ON, ATTN_NORM);
-			self.invincible_sound = (time + AS_SLIDING);
+			sound(targ, CHAN_ITEM, "items/protect3.wav", 1, ATTN_NORM);
+			self.invincible_sound = (time + 2);
 		}
 		return;
 	}
-	if ((((teamplay == LASERTARG_ON) && (targ.team > 0)) && (targ.team == attacker.team)))
+	if ((((teamplay == 1) && (targ.team > 0)) && (targ.team == attacker.team)))
 	{
 		return;
 	}
@@ -154,7 +154,7 @@ void(entity targ, entity inflictor, entity attacker, float damage) T_Damage =
 	{
 		targ.health = (targ.health - take);
 		vel = normalize((((dir + (('1 0 0' * random()) * 10)) + (('0 1 0' * random()) * 10)) + (('0 0 1' * random()) * 10)));
-		vel = (vel * TE_LIGHTNING1);
+		vel = (vel * 5);
 		org = targ.origin;
 		SpawnBlood(org, vel, take);
 	}
@@ -166,25 +166,25 @@ void(entity targ, entity inflictor, entity attacker, float damage) T_Damage =
 			WalkToDest(current_turn);
 			if ((targ.classname == "chess_pawn"))
 			{
-				points = LASERTARG_ON;
+				points = 1;
 			}
 			else
 			{
 				if (((targ.classname == "chess_bishop") || (targ.classname == "chess_knight")))
 				{
-					points = AS_MELEE;
+					points = 3;
 				}
 				else
 				{
 					if ((targ.classname == "chess_rook"))
 					{
-						points = TE_LIGHTNING1;
+						points = 5;
 					}
 					else
 					{
 						if ((targ.classname == "chess_queen"))
 						{
-							points = TE_LIGHTNING3;
+							points = 9;
 						}
 					}
 				}
@@ -226,7 +226,7 @@ void(entity targ, entity inflictor, entity attacker, float damage) T_Damage =
 	{
 		if ((self != current_selected))
 		{
-			self.pain_finished = (time + TE_LIGHTNING1);
+			self.pain_finished = (time + 5);
 			self.th_pain(attacker, take);
 		}
 	}

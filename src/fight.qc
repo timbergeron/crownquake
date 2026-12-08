@@ -120,7 +120,7 @@ float() CheckAttack =
 	if ((random() < chance))
 	{
 		self.th_missile();
-		SUB_AttackFinished((AS_SLIDING * random()));
+		SUB_AttackFinished((2 * random()));
 		return (TRUE);
 	}
 	return (FALSE);
@@ -145,7 +145,7 @@ void(float d) ai_charge =
 	}
 	else
 	{
-		if ((vlen((self.origin - self.goalentity.origin)) > (CF_TIME_NOTIFY + d)))
+		if ((vlen((self.origin - self.goalentity.origin)) > (32 + d)))
 		{
 			goal_vec = normalize((self.goalentity.origin - self.origin));
 			setorigin(self, (self.origin + (goal_vec * d)));
@@ -161,7 +161,7 @@ void() ai_charge_side =
 	self.ideal_yaw = vectoyaw((self.enemy.origin - self.origin));
 	ChangeYaw();
 	makevectors(self.angles);
-	dtemp = (self.enemy.origin - (SVC_INTERMISSION * v_right));
+	dtemp = (self.enemy.origin - (30 * v_right));
 	heading = vectoyaw((dtemp - self.origin));
 	walkmove(heading, 20);
 };
@@ -180,7 +180,7 @@ void() ai_melee =
 	{
 		return;
 	}
-	ldmg = (((random() + random()) + random()) * AS_MELEE);
+	ldmg = (((random() + random()) + random()) * 3);
 	T_Damage(self.enemy, self, self, ldmg);
 };
 
@@ -203,7 +203,7 @@ void() ai_melee_side =
 	{
 		return;
 	}
-	ldmg = (((random() + random()) + random()) * AS_MELEE);
+	ldmg = (((random() + random()) + random()) * 3);
 	T_Damage(self.enemy, self, self, ldmg);
 };
 
@@ -259,7 +259,7 @@ float() SoldierCheckAttack =
 	if ((random() < chance))
 	{
 		self.th_missile();
-		SUB_AttackFinished((LASERTARG_ON + random()));
+		SUB_AttackFinished((1 + random()));
 		if ((random() < 0.3))
 		{
 			self.lefty = !self.lefty;
@@ -295,7 +295,7 @@ float() ShamCheckAttack =
 		return (FALSE);
 	}
 	self.attack_state = AS_MISSILE;
-	SUB_AttackFinished((AS_SLIDING + (AS_SLIDING * random())));
+	SUB_AttackFinished((2 + (2 * random())));
 	return (TRUE);
 };
 
@@ -362,6 +362,6 @@ float() OgreCheckAttack =
 		}
 	}
 	self.attack_state = AS_MISSILE;
-	SUB_AttackFinished((LASERTARG_ON + (AS_SLIDING * random())));
+	SUB_AttackFinished((1 + (2 * random())));
 	return (TRUE);
 };

@@ -92,22 +92,22 @@ void() sham_walk1 = [ 17, sham_walk2 ]
 
 void() sham_walk2 = [ 18, sham_walk3 ]
 {
-	ai_walk(TE_LIGHTNING3);
+	ai_walk(9);
 };
 
 void() sham_walk3 = [ 19, sham_walk4 ]
 {
-	ai_walk(TE_LIGHTNING3);
+	ai_walk(9);
 };
 
 void() sham_walk4 = [ 20, sham_walk5 ]
 {
-	ai_walk(TE_LIGHTNING1);
+	ai_walk(5);
 };
 
 void() sham_walk5 = [ 21, sham_walk6 ]
 {
-	ai_walk(TE_LIGHTNING2);
+	ai_walk(6);
 };
 
 void() sham_walk6 = [ 22, sham_walk7 ]
@@ -122,7 +122,7 @@ void() sham_walk7 = [ 23, sham_walk8 ]
 
 void() sham_walk8 = [ 24, sham_walk9 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() sham_walk9 = [ 25, sham_walk10 ]
@@ -132,20 +132,20 @@ void() sham_walk9 = [ 25, sham_walk10 ]
 
 void() sham_walk10 = [ 26, sham_walk11 ]
 {
-	ai_walk(TE_LIGHTNING3);
+	ai_walk(9);
 };
 
 void() sham_walk11 = [ 27, sham_walk12 ]
 {
-	ai_walk(TE_WIZSPIKE);
+	ai_walk(7);
 };
 
 void() sham_walk12 = [ 28, sham_walk1 ]
 {
-	ai_walk(TE_WIZSPIKE);
+	ai_walk(7);
 	if ((random() > 0.8))
 	{
-		sound(self, CHAN_VOICE, "shambler/sidle.wav", SPAWNFLAG_SUPERSPIKE, ATTN_IDLE);
+		sound(self, CHAN_VOICE, "shambler/sidle.wav", 1, ATTN_IDLE);
 	}
 };
 
@@ -179,39 +179,39 @@ void() sham_run6 = [ 34, sham_run1 ]
 	ai_run(20);
 	if ((random() > 0.8))
 	{
-		sound(self, CHAN_VOICE, "shambler/sidle.wav", SPAWNFLAG_SUPERSPIKE, ATTN_IDLE);
+		sound(self, CHAN_VOICE, "shambler/sidle.wav", 1, ATTN_IDLE);
 	}
 };
 
 void() sham_smash1 = [ 35, sham_smash2 ]
 {
-	sound(self, CHAN_VOICE, "shambler/melee1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
-	ai_charge(SPAWNFLAG_LASER);
+	sound(self, CHAN_VOICE, "shambler/melee1.wav", 1, ATTN_NORM);
+	ai_charge(2);
 };
 
 void() sham_smash2 = [ 36, sham_smash3 ]
 {
-	ai_charge(TE_LIGHTNING2);
+	ai_charge(6);
 };
 
 void() sham_smash3 = [ 37, sham_smash4 ]
 {
-	ai_charge(TE_LIGHTNING2);
+	ai_charge(6);
 };
 
 void() sham_smash4 = [ 38, sham_smash5 ]
 {
-	ai_charge(TE_LIGHTNING1);
+	ai_charge(5);
 };
 
 void() sham_smash5 = [ 39, sham_smash6 ]
 {
-	ai_charge(SECRET_1ST_DOWN);
+	ai_charge(4);
 };
 
 void() sham_smash6 = [ 40, sham_smash7 ]
 {
-	ai_charge(SPAWNFLAG_SUPERSPIKE);
+	ai_charge(1);
 };
 
 void() sham_smash7 = [ 41, sham_smash8 ]
@@ -250,19 +250,19 @@ void() sham_smash10 = [ 44, sham_smash11 ]
 	}
 	ldmg = (((random() + random()) + random()) * 40);
 	T_Damage(self.enemy, self, self, ldmg);
-	sound(self, CHAN_VOICE, "shambler/smack.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
-	SpawnMeatSpray((self.origin + (v_forward * SECRET_YES_SHOOT)), ((crandom() * 100) * v_right));
-	SpawnMeatSpray((self.origin + (v_forward * SECRET_YES_SHOOT)), ((crandom() * 100) * v_right));
+	sound(self, CHAN_VOICE, "shambler/smack.wav", 1, ATTN_NORM);
+	SpawnMeatSpray((self.origin + (v_forward * 16)), ((crandom() * 100) * v_right));
+	SpawnMeatSpray((self.origin + (v_forward * 16)), ((crandom() * 100) * v_right));
 };
 
 void() sham_smash11 = [ 45, sham_smash12 ]
 {
-	ai_charge(TE_LIGHTNING1);
+	ai_charge(5);
 };
 
 void() sham_smash12 = [ 46, sham_run1 ]
 {
-	ai_charge(SECRET_1ST_DOWN);
+	ai_charge(4);
 };
 
 void(float side) ShamClaw =
@@ -282,54 +282,54 @@ void(float side) ShamClaw =
 	}
 	ldmg = (((random() + random()) + random()) * 20);
 	T_Damage(self.enemy, self, self, ldmg);
-	sound(self, CHAN_VOICE, "shambler/smack.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "shambler/smack.wav", 1, ATTN_NORM);
 	if (side)
 	{
 		makevectors(self.angles);
-		SpawnMeatSpray((self.origin + (v_forward * SECRET_YES_SHOOT)), (side * v_right));
+		SpawnMeatSpray((self.origin + (v_forward * 16)), (side * v_right));
 	}
 };
 
 void() sham_swingl1 = [ 56, sham_swingl2 ]
 {
-	sound(self, CHAN_VOICE, "shambler/melee2.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
-	ai_charge(TE_LIGHTNING1);
+	sound(self, CHAN_VOICE, "shambler/melee2.wav", 1, ATTN_NORM);
+	ai_charge(5);
 };
 
 void() sham_swingl2 = [ 57, sham_swingl3 ]
 {
-	ai_charge(AS_MELEE);
+	ai_charge(3);
 };
 
 void() sham_swingl3 = [ 58, sham_swingl4 ]
 {
-	ai_charge(TE_WIZSPIKE);
+	ai_charge(7);
 };
 
 void() sham_swingl4 = [ 59, sham_swingl5 ]
 {
-	ai_charge(AS_MELEE);
+	ai_charge(3);
 };
 
 void() sham_swingl5 = [ 60, sham_swingl6 ]
 {
-	ai_charge(TE_WIZSPIKE);
+	ai_charge(7);
 };
 
 void() sham_swingl6 = [ 61, sham_swingl7 ]
 {
-	ai_charge(TE_LIGHTNING3);
+	ai_charge(9);
 };
 
 void() sham_swingl7 = [ 62, sham_swingl8 ]
 {
-	ai_charge(TE_LIGHTNING1);
+	ai_charge(5);
 	ShamClaw(250);
 };
 
 void() sham_swingl8 = [ 63, sham_swingl9 ]
 {
-	ai_charge(SECRET_1ST_DOWN);
+	ai_charge(4);
 };
 
 void() sham_swingl9 = [ 64, sham_run1 ]
@@ -343,8 +343,8 @@ void() sham_swingl9 = [ 64, sham_run1 ]
 
 void() sham_swingr1 = [ 47, sham_swingr2 ]
 {
-	sound(self, CHAN_VOICE, "shambler/melee1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
-	ai_charge(SPAWNFLAG_SUPERSPIKE);
+	sound(self, CHAN_VOICE, "shambler/melee1.wav", 1, ATTN_NORM);
+	ai_charge(1);
 };
 
 void() sham_swingr2 = [ 48, sham_swingr3 ]
@@ -359,33 +359,33 @@ void() sham_swingr3 = [ 49, sham_swingr4 ]
 
 void() sham_swingr4 = [ 50, sham_swingr5 ]
 {
-	ai_charge(TE_WIZSPIKE);
+	ai_charge(7);
 };
 
 void() sham_swingr5 = [ 51, sham_swingr6 ]
 {
-	ai_charge(AS_MELEE);
+	ai_charge(3);
 };
 
 void() sham_swingr6 = [ 52, sham_swingr7 ]
 {
-	ai_charge(TE_LIGHTNING2);
+	ai_charge(6);
 };
 
 void() sham_swingr7 = [ 53, sham_swingr8 ]
 {
-	ai_charge(TE_LIGHTNING2);
+	ai_charge(6);
 	ShamClaw(-250);
 };
 
 void() sham_swingr8 = [ 54, sham_swingr9 ]
 {
-	ai_charge(AS_MELEE);
+	ai_charge(3);
 };
 
 void() sham_swingr9 = [ 55, sham_run1 ]
 {
-	ai_charge(SPAWNFLAG_SUPERSPIKE);
+	ai_charge(1);
 	ai_charge(10);
 	if ((random() < 0.5))
 	{
@@ -441,7 +441,7 @@ void() CastLightning =
 void() sham_magic1 = [ 65, sham_magic2 ]
 {
 	ai_face();
-	sound(self, CHAN_WEAPON, "shambler/sattck1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "shambler/sattck1.wav", 1, ATTN_NORM);
 };
 
 void() sham_magic2 = [ 66, sham_magic3 ]
@@ -469,20 +469,20 @@ void() sham_magic3 = [ 67, sham_magic4 ]
 void() sham_magic4 = [ 68, sham_magic5 ]
 {
 	self.effects = (self.effects | EF_MUZZLEFLASH);
-	self.attack_missile.frame = SPAWNFLAG_SUPERSPIKE;
+	self.attack_missile.frame = 1;
 };
 
 void() sham_magic5 = [ 69, sham_magic6 ]
 {
 	self.effects = (self.effects | EF_MUZZLEFLASH);
-	self.attack_missile.frame = SPAWNFLAG_LASER;
+	self.attack_missile.frame = 2;
 };
 
 void() sham_magic6 = [ 70, sham_magic9 ]
 {
 	remove(self.attack_missile);
 	CastLightning();
-	sound(self, CHAN_WEAPON, "shambler/sboom.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "shambler/sboom.wav", 1, ATTN_NORM);
 };
 
 void() sham_magic9 = [ 73, sham_magic10 ]
@@ -497,7 +497,7 @@ void() sham_magic10 = [ 74, sham_magic11 ]
 
 void() sham_magic11 = [ 75, sham_magic12 ]
 {
-	if ((skill == AS_MELEE))
+	if ((skill == 3))
 	{
 		CastLightning();
 	}
@@ -533,7 +533,7 @@ void() sham_pain6 = [ 82, sham_run1 ]
 
 void(entity attacker, float damage) sham_pain =
 {
-	sound(self, CHAN_VOICE, "shambler/shurt2.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "shambler/shurt2.wav", 1, ATTN_NORM);
 	if ((self.health <= 0))
 	{
 		return;
@@ -546,7 +546,7 @@ void(entity attacker, float damage) sham_pain =
 	{
 		return;
 	}
-	self.pain_finished = (time + SPAWNFLAG_LASER);
+	self.pain_finished = (time + 2);
 	sham_pain1();
 };
 
@@ -604,14 +604,14 @@ void() sham_die =
 {
 	if ((self.health < -60))
 	{
-		sound(self, CHAN_VOICE, "player/udeath.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 		ThrowHead("progs/h_shams.mdl", self.health);
 		ThrowGib("progs/gib1.mdl", self.health);
 		ThrowGib("progs/gib2.mdl", self.health);
 		ThrowGib("progs/gib3.mdl", self.health);
 		return;
 	}
-	sound(self, CHAN_VOICE, "shambler/sdeath.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "shambler/sdeath.wav", 1, ATTN_NORM);
 	sham_death1();
 };
 

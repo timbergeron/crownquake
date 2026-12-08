@@ -17,7 +17,7 @@ void(entity missile, float mspeed, float accuracy) LaunchMissile =
 	missile.velocity = (vec * mspeed);
 	missile.angles = '0 0 0';
 	missile.angles_y = vectoyaw(missile.velocity);
-	missile.nextthink = (time + TE_LIGHTNING1);
+	missile.nextthink = (time + 5);
 	missile.think = SUB_Remove;
 };
 void() wiz_run1;
@@ -131,7 +131,7 @@ void() Wiz_FastFire =
 		makevectors(self.enemy.angles);
 		dst = (self.enemy.origin - (13 * self.movedir));
 		vec = normalize((dst - self.origin));
-		sound(self, CHAN_WEAPON, "wizard/wattack.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_WEAPON, "wizard/wattack.wav", 1, ATTN_NORM);
 		launch_spike(self.origin, vec);
 		newmis.velocity = (vec * 600);
 		newmis.owner = self.owner;
@@ -146,7 +146,7 @@ void() Wiz_StartFast =
 {
 	local entity missile;
 
-	sound(self, CHAN_WEAPON, "wizard/wattack.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "wizard/wattack.wav", 1, ATTN_NORM);
 	self.v_angle = self.angles;
 	makevectors(self.angles);
 	missile = spawn();
@@ -160,7 +160,7 @@ void() Wiz_StartFast =
 	missile.movedir = v_right;
 	missile = spawn();
 	missile.owner = self;
-	missile.nextthink = (time + SPAWNFLAG_SUPERSPIKE);
+	missile.nextthink = (time + 1);
 	setsize(missile, '0 0 0', '0 0 0');
 	setorigin(missile, (((self.origin + '0 0 30') + (v_forward * 14)) + (v_right * -14)));
 	missile.enemy = self.enemy;
@@ -173,17 +173,17 @@ void() Wiz_idlesound =
 {
 	local float wr;
 
-	wr = (random() * TE_LIGHTNING1);
+	wr = (random() * 5);
 	if ((self.waitmin < time))
 	{
-		self.waitmin = (time + SPAWNFLAG_LASER);
+		self.waitmin = (time + 2);
 		if ((wr > 4.5))
 		{
-			sound(self, CHAN_VOICE, "wizard/widle1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_IDLE);
+			sound(self, CHAN_VOICE, "wizard/widle1.wav", 1, ATTN_IDLE);
 		}
 		if ((wr < 1.5))
 		{
-			sound(self, CHAN_VOICE, "wizard/widle2.wav", SPAWNFLAG_SUPERSPIKE, ATTN_IDLE);
+			sound(self, CHAN_VOICE, "wizard/widle2.wav", 1, ATTN_IDLE);
 		}
 	}
 	return;
@@ -313,73 +313,73 @@ void() wiz_side8 = [ 7, wiz_side1 ]
 
 void() wiz_run1 = [ 15, wiz_run2 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 	Wiz_idlesound();
 };
 
 void() wiz_run2 = [ 16, wiz_run3 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_run3 = [ 17, wiz_run4 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_run4 = [ 18, wiz_run5 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_run5 = [ 19, wiz_run6 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_run6 = [ 20, wiz_run7 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_run7 = [ 21, wiz_run8 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_run8 = [ 22, wiz_run9 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_run9 = [ 23, wiz_run10 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_run10 = [ 24, wiz_run11 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_run11 = [ 25, wiz_run12 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_run12 = [ 26, wiz_run13 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_run13 = [ 27, wiz_run14 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_run14 = [ 28, wiz_run1 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() wiz_fast1 = [ 29, wiz_fast2 ]
@@ -431,7 +431,7 @@ void() wiz_fast9 = [ 31, wiz_fast10 ]
 void() wiz_fast10 = [ 30, wiz_run1 ]
 {
 	ai_face();
-	SUB_AttackFinished(SPAWNFLAG_LASER);
+	SUB_AttackFinished(2);
 	WizardAttackFinished();
 };
 
@@ -457,7 +457,7 @@ void() wiz_death1 = [ 46, wiz_death2 ]
 	self.velocity_y = (-200 + (400 * random()));
 	self.velocity_z = (100 + (100 * random()));
 	self.flags = (self.flags - (self.flags & FL_ONGROUND));
-	sound(self, CHAN_VOICE, "wizard/wdeath.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "wizard/wdeath.wav", 1, ATTN_NORM);
 };
 
 void() wiz_death2 = [ 47, wiz_death3 ]
@@ -498,7 +498,7 @@ void() wiz_die =
 {
 	if ((self.health < -40))
 	{
-		sound(self, CHAN_VOICE, "player/udeath.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 		ThrowHead("progs/h_wizard.mdl", self.health);
 		ThrowGib("progs/gib2.mdl", self.health);
 		ThrowGib("progs/gib2.mdl", self.health);
@@ -510,7 +510,7 @@ void() wiz_die =
 
 void(entity attacker, float damage) Wiz_Pain =
 {
-	sound(self, CHAN_VOICE, "wizard/wpain.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "wizard/wpain.wav", 1, ATTN_NORM);
 	if (((random() * 70) > damage))
 	{
 		return;

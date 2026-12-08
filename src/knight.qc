@@ -49,79 +49,79 @@ void() knight_walk1 = [ 53, knight_walk2 ]
 {
 	if ((random() < 0.2))
 	{
-		sound(self, CHAN_VOICE, "knight/idle.wav", SPAWNFLAG_SUPERSPIKE, ATTN_IDLE);
+		sound(self, CHAN_VOICE, "knight/idle.wav", 1, ATTN_IDLE);
 	}
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() knight_walk2 = [ 54, knight_walk3 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() knight_walk3 = [ 55, knight_walk4 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() knight_walk4 = [ 56, knight_walk5 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() knight_walk5 = [ 57, knight_walk6 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() knight_walk6 = [ 58, knight_walk7 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() knight_walk7 = [ 59, knight_walk8 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() knight_walk8 = [ 60, knight_walk9 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() knight_walk9 = [ 61, knight_walk10 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() knight_walk10 = [ 62, knight_walk11 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() knight_walk11 = [ 63, knight_walk12 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() knight_walk12 = [ 64, knight_walk13 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() knight_walk13 = [ 65, knight_walk14 ]
 {
-	ai_walk(SECRET_1ST_DOWN);
+	ai_walk(4);
 };
 
 void() knight_walk14 = [ 66, knight_walk1 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() knight_run1 = [ 9, knight_run2 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() knight_run2 = [ 10, knight_run3 ]
@@ -136,12 +136,12 @@ void() knight_run3 = [ 11, knight_run4 ]
 
 void() knight_run4 = [ 12, knight_run5 ]
 {
-	ai_run(TE_WIZSPIKE);
+	ai_run(7);
 };
 
 void() knight_run5 = [ 13, knight_run6 ]
 {
-	ai_run(SECRET_YES_SHOOT);
+	ai_run(16);
 };
 
 void() knight_run6 = [ 14, knight_run7 ]
@@ -156,7 +156,7 @@ void() knight_run7 = [ 15, knight_run8 ]
 
 void() knight_run8 = [ 16, knight_run1 ]
 {
-	ai_run(TE_LIGHTNING2);
+	ai_run(6);
 };
 
 void() knight_jig1 = [ 28, knight_jig2 ]
@@ -165,7 +165,7 @@ void() knight_jig1 = [ 28, knight_jig2 ]
 
 void() knight_jig2 = [ 29, knight_jig3 ]
 {
-	sound(self, CHAN_VOICE, "knight/khurt.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "knight/khurt.wav", 1, ATTN_NORM);
 };
 
 void() knight_jig3 = [ 28, knight_jig4 ]
@@ -189,11 +189,11 @@ void() knight_runatk1 = [ 17, knight_runatk2 ]
 {
 	if ((random() > 0.5))
 	{
-		sound(self, CHAN_WEAPON, "knight/sword2.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_WEAPON, "knight/sword2.wav", 1, ATTN_NORM);
 	}
 	else
 	{
-		sound(self, CHAN_WEAPON, "knight/sword1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_WEAPON, "knight/sword1.wav", 1, ATTN_NORM);
 	}
 	ai_charge(20);
 };
@@ -250,18 +250,18 @@ void() knight_runatk11 = [ 27, knight_run1 ]
 
 void() knight_atk1 = [ 42, knight_atk2 ]
 {
-	sound(self, CHAN_WEAPON, "knight/sword1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "knight/sword1.wav", 1, ATTN_NORM);
 	ai_charge(0);
 };
 
 void() knight_atk2 = [ 44, knight_atk3 ]
 {
-	ai_charge(TE_WIZSPIKE);
+	ai_charge(7);
 };
 
 void() knight_atk3 = [ 45, knight_atk4 ]
 {
-	ai_charge(SECRET_1ST_DOWN);
+	ai_charge(4);
 };
 
 void() knight_atk4 = [ 46, knight_atk5 ]
@@ -271,35 +271,35 @@ void() knight_atk4 = [ 46, knight_atk5 ]
 
 void() knight_atk5 = [ 47, knight_atk6 ]
 {
-	ai_charge(AS_MELEE);
+	ai_charge(3);
 };
 
 void() knight_atk6 = [ 48, knight_atk7 ]
 {
-	ai_charge(SECRET_1ST_DOWN);
+	ai_charge(4);
 	ai_melee();
 };
 
 void() knight_atk7 = [ 49, knight_atk8 ]
 {
-	ai_charge(SPAWNFLAG_SUPERSPIKE);
+	ai_charge(1);
 	ai_melee();
 };
 
 void() knight_atk8 = [ 50, knight_atk9 ]
 {
-	ai_charge(AS_MELEE);
+	ai_charge(3);
 	ai_melee();
 };
 
 void() knight_atk9 = [ 51, knight_atk10 ]
 {
-	ai_charge(SPAWNFLAG_SUPERSPIKE);
+	ai_charge(1);
 };
 
 void() knight_atk10 = [ 52, knight_run1 ]
 {
-	ai_charge(TE_LIGHTNING1);
+	ai_charge(5);
 };
 
 void() knight_pain1 = [ 28, knight_pain2 ]
@@ -321,7 +321,7 @@ void() knight_painb1 = [ 31, knight_painb2 ]
 
 void() knight_painb2 = [ 32, knight_painb3 ]
 {
-	ai_painforward(AS_MELEE);
+	ai_painforward(3);
 };
 
 void() knight_painb3 = [ 33, knight_painb4 ]
@@ -334,27 +334,27 @@ void() knight_painb4 = [ 34, knight_painb5 ]
 
 void() knight_painb5 = [ 35, knight_painb6 ]
 {
-	ai_painforward(SPAWNFLAG_LASER);
+	ai_painforward(2);
 };
 
 void() knight_painb6 = [ 36, knight_painb7 ]
 {
-	ai_painforward(SECRET_1ST_DOWN);
+	ai_painforward(4);
 };
 
 void() knight_painb7 = [ 37, knight_painb8 ]
 {
-	ai_painforward(SPAWNFLAG_LASER);
+	ai_painforward(2);
 };
 
 void() knight_painb8 = [ 38, knight_painb9 ]
 {
-	ai_painforward(TE_LIGHTNING1);
+	ai_painforward(5);
 };
 
 void() knight_painb9 = [ 39, knight_painb10 ]
 {
-	ai_painforward(TE_LIGHTNING1);
+	ai_painforward(5);
 };
 
 void() knight_painb10 = [ 40, knight_painb11 ]
@@ -379,16 +379,16 @@ void(entity attacker, float damage) knight_pain =
 		return;
 	}
 	r = random();
-	sound(self, CHAN_VOICE, "knight/khurt.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "knight/khurt.wav", 1, ATTN_NORM);
 	if ((r < 0.85))
 	{
 		knight_pain1();
-		self.pain_finished = (time + SPAWNFLAG_SUPERSPIKE);
+		self.pain_finished = (time + 1);
 	}
 	else
 	{
 		knight_painb1();
-		self.pain_finished = (time + SPAWNFLAG_SUPERSPIKE);
+		self.pain_finished = (time + 1);
 	}
 };
 
@@ -542,14 +542,14 @@ void() knight_die =
 {
 	if ((self.health < -40))
 	{
-		sound(self, CHAN_VOICE, "player/udeath.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_VOICE, "player/udeath.wav", 1, ATTN_NORM);
 		ThrowHead("progs/h_knight.mdl", self.health);
 		ThrowGib("progs/gib1.mdl", self.health);
 		ThrowGib("progs/gib2.mdl", self.health);
 		ThrowGib("progs/gib3.mdl", self.health);
 		return;
 	}
-	sound(self, CHAN_VOICE, "knight/kdeath.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_VOICE, "knight/kdeath.wav", 1, ATTN_NORM);
 	if ((random() < 0.5))
 	{
 		knight_die1();

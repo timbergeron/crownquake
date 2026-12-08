@@ -82,7 +82,7 @@ void() zombie_cruc1 = [ 192, zombie_cruc2 ]
 {
 	if ((random() < 0.1))
 	{
-		sound(self, CHAN_VOICE, "zombie/idle_w2.wav", SPAWNFLAG_SUPERSPIKE, ATTN_STATIC);
+		sound(self, CHAN_VOICE, "zombie/idle_w2.wav", 1, ATTN_STATIC);
 	}
 };
 
@@ -118,22 +118,22 @@ void() zombie_walk1 = [ 15, zombie_walk2 ]
 
 void() zombie_walk2 = [ 16, zombie_walk3 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() zombie_walk3 = [ 17, zombie_walk4 ]
 {
-	ai_walk(AS_MELEE);
+	ai_walk(3);
 };
 
 void() zombie_walk4 = [ 18, zombie_walk5 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() zombie_walk5 = [ 19, zombie_walk6 ]
 {
-	ai_walk(SPAWNFLAG_SUPERSPIKE);
+	ai_walk(1);
 };
 
 void() zombie_walk6 = [ 20, zombie_walk7 ]
@@ -163,17 +163,17 @@ void() zombie_walk10 = [ 24, zombie_walk11 ]
 
 void() zombie_walk11 = [ 25, zombie_walk12 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() zombie_walk12 = [ 26, zombie_walk13 ]
 {
-	ai_walk(SPAWNFLAG_LASER);
+	ai_walk(2);
 };
 
 void() zombie_walk13 = [ 27, zombie_walk14 ]
 {
-	ai_walk(SPAWNFLAG_SUPERSPIKE);
+	ai_walk(1);
 };
 
 void() zombie_walk14 = [ 28, zombie_walk15 ]
@@ -206,19 +206,19 @@ void() zombie_walk19 = [ 33, zombie_walk1 ]
 	ai_walk(0);
 	if ((random() < 0.2))
 	{
-		sound(self, CHAN_VOICE, "zombie/z_idle.wav", SPAWNFLAG_SUPERSPIKE, ATTN_IDLE);
+		sound(self, CHAN_VOICE, "zombie/z_idle.wav", 1, ATTN_IDLE);
 	}
 };
 
 void() zombie_run1 = [ 34, zombie_run2 ]
 {
-	ai_run(SPAWNFLAG_SUPERSPIKE);
+	ai_run(1);
 	self.inpain = 0;
 };
 
 void() zombie_run2 = [ 35, zombie_run3 ]
 {
-	ai_run(SPAWNFLAG_SUPERSPIKE);
+	ai_run(1);
 };
 
 void() zombie_run3 = [ 36, zombie_run4 ]
@@ -228,32 +228,32 @@ void() zombie_run3 = [ 36, zombie_run4 ]
 
 void() zombie_run4 = [ 37, zombie_run5 ]
 {
-	ai_run(SPAWNFLAG_SUPERSPIKE);
+	ai_run(1);
 };
 
 void() zombie_run5 = [ 38, zombie_run6 ]
 {
-	ai_run(SPAWNFLAG_LASER);
+	ai_run(2);
 };
 
 void() zombie_run6 = [ 39, zombie_run7 ]
 {
-	ai_run(AS_MELEE);
+	ai_run(3);
 };
 
 void() zombie_run7 = [ 40, zombie_run8 ]
 {
-	ai_run(SECRET_1ST_DOWN);
+	ai_run(4);
 };
 
 void() zombie_run8 = [ 41, zombie_run9 ]
 {
-	ai_run(SECRET_1ST_DOWN);
+	ai_run(4);
 };
 
 void() zombie_run9 = [ 42, zombie_run10 ]
 {
-	ai_run(SPAWNFLAG_LASER);
+	ai_run(2);
 };
 
 void() zombie_run10 = [ 43, zombie_run11 ]
@@ -273,27 +273,27 @@ void() zombie_run12 = [ 45, zombie_run13 ]
 
 void() zombie_run13 = [ 46, zombie_run14 ]
 {
-	ai_run(SPAWNFLAG_LASER);
+	ai_run(2);
 };
 
 void() zombie_run14 = [ 47, zombie_run15 ]
 {
-	ai_run(SECRET_1ST_DOWN);
+	ai_run(4);
 };
 
 void() zombie_run15 = [ 48, zombie_run16 ]
 {
-	ai_run(TE_LIGHTNING2);
+	ai_run(6);
 };
 
 void() zombie_run16 = [ 49, zombie_run17 ]
 {
-	ai_run(TE_WIZSPIKE);
+	ai_run(7);
 };
 
 void() zombie_run17 = [ 50, zombie_run18 ]
 {
-	ai_run(AS_MELEE);
+	ai_run(3);
 };
 
 void() zombie_run18 = [ 51, zombie_run1 ]
@@ -301,11 +301,11 @@ void() zombie_run18 = [ 51, zombie_run1 ]
 	ai_run(8);
 	if ((random() < 0.2))
 	{
-		sound(self, CHAN_VOICE, "zombie/z_idle.wav", SPAWNFLAG_SUPERSPIKE, ATTN_IDLE);
+		sound(self, CHAN_VOICE, "zombie/z_idle.wav", 1, ATTN_IDLE);
 	}
 	if ((random() > 0.8))
 	{
-		sound(self, CHAN_VOICE, "zombie/z_idle1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_IDLE);
+		sound(self, CHAN_VOICE, "zombie/z_idle1.wav", 1, ATTN_IDLE);
 	}
 };
 
@@ -318,11 +318,11 @@ void() ZombieGrenadeTouch =
 	if (other.takedamage)
 	{
 		T_Damage(other, self, self.owner, 2000);
-		sound(self, CHAN_WEAPON, "zombie/z_hit.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+		sound(self, CHAN_WEAPON, "zombie/z_hit.wav", 1, ATTN_NORM);
 		remove(self);
 		return;
 	}
-	sound(self, CHAN_WEAPON, "zombie/z_miss.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "zombie/z_miss.wav", 1, ATTN_NORM);
 	self.velocity = '0 0 0';
 	self.avelocity = '0 0 0';
 	self.touch = SUB_Remove;
@@ -334,7 +334,7 @@ void(vector st) ZombieFireGrenade =
 	local entity mpuff;
 	local vector org;
 
-	sound(self, CHAN_WEAPON, "zombie/z_shot1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
+	sound(self, CHAN_WEAPON, "zombie/z_shot1.wav", 1, ATTN_NORM);
 	missile = spawn();
 	missile.owner = self;
 	missile.movetype = MOVETYPE_BOUNCE;
@@ -575,32 +575,32 @@ void() zombie_missile =
 
 void() zombie_paina1 = [ 91, zombie_paina2 ]
 {
-	sound(self, CHAN_VOICE, "zombie/z_pain.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_VOICE, "zombie/z_pain.wav", 1, ATTN_NORM);
 };
 
 void() zombie_paina2 = [ 92, zombie_paina3 ]
 {
-	ai_painforward(AS_MELEE);
+	ai_painforward(3);
 };
 
 void() zombie_paina3 = [ 93, zombie_paina4 ]
 {
-	ai_painforward(SPAWN_CRUCIFIED);
+	ai_painforward(1);
 };
 
 void() zombie_paina4 = [ 94, zombie_paina5 ]
 {
-	ai_pain(SPAWN_CRUCIFIED);
+	ai_pain(1);
 };
 
 void() zombie_paina5 = [ 95, zombie_paina6 ]
 {
-	ai_pain(AS_MELEE);
+	ai_pain(3);
 };
 
 void() zombie_paina6 = [ 96, zombie_paina7 ]
 {
-	ai_pain(SPAWN_CRUCIFIED);
+	ai_pain(1);
 };
 
 void() zombie_paina7 = [ 97, zombie_paina8 ]
@@ -629,12 +629,12 @@ void() zombie_paina12 = [ 102, zombie_run1 ]
 
 void() zombie_painb1 = [ 103, zombie_painb2 ]
 {
-	sound(self, CHAN_VOICE, "zombie/z_pain1.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_VOICE, "zombie/z_pain1.wav", 1, ATTN_NORM);
 };
 
 void() zombie_painb2 = [ 104, zombie_painb3 ]
 {
-	ai_pain(SPAWNFLAG_LASER);
+	ai_pain(2);
 };
 
 void() zombie_painb3 = [ 105, zombie_painb4 ]
@@ -644,12 +644,12 @@ void() zombie_painb3 = [ 105, zombie_painb4 ]
 
 void() zombie_painb4 = [ 106, zombie_painb5 ]
 {
-	ai_pain(TE_LIGHTNING2);
+	ai_pain(6);
 };
 
 void() zombie_painb5 = [ 107, zombie_painb6 ]
 {
-	ai_pain(SPAWNFLAG_LASER);
+	ai_pain(2);
 };
 
 void() zombie_painb6 = [ 108, zombie_painb7 ]
@@ -666,7 +666,7 @@ void() zombie_painb8 = [ 110, zombie_painb9 ]
 
 void() zombie_painb9 = [ 111, zombie_painb10 ]
 {
-	sound(self, CHAN_BODY, "zombie/z_fall.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_BODY, "zombie/z_fall.wav", 1, ATTN_NORM);
 };
 
 void() zombie_painb10 = [ 112, zombie_painb11 ]
@@ -731,7 +731,7 @@ void() zombie_painb24 = [ 126, zombie_painb25 ]
 
 void() zombie_painb25 = [ 127, zombie_painb26 ]
 {
-	ai_painforward(SPAWN_CRUCIFIED);
+	ai_painforward(1);
 };
 
 void() zombie_painb26 = [ 128, zombie_painb27 ]
@@ -748,7 +748,7 @@ void() zombie_painb28 = [ 130, zombie_run1 ]
 
 void() zombie_painc1 = [ 131, zombie_painc2 ]
 {
-	sound(self, CHAN_VOICE, "zombie/z_pain1.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_VOICE, "zombie/z_pain1.wav", 1, ATTN_NORM);
 };
 
 void() zombie_painc2 = [ 132, zombie_painc3 ]
@@ -757,12 +757,12 @@ void() zombie_painc2 = [ 132, zombie_painc3 ]
 
 void() zombie_painc3 = [ 133, zombie_painc4 ]
 {
-	ai_pain(AS_MELEE);
+	ai_pain(3);
 };
 
 void() zombie_painc4 = [ 134, zombie_painc5 ]
 {
-	ai_pain(SPAWN_CRUCIFIED);
+	ai_pain(1);
 };
 
 void() zombie_painc5 = [ 135, zombie_painc6 ]
@@ -791,12 +791,12 @@ void() zombie_painc10 = [ 140, zombie_painc11 ]
 
 void() zombie_painc11 = [ 141, zombie_painc12 ]
 {
-	ai_painforward(SPAWN_CRUCIFIED);
+	ai_painforward(1);
 };
 
 void() zombie_painc12 = [ 142, zombie_painc13 ]
 {
-	ai_painforward(SPAWN_CRUCIFIED);
+	ai_painforward(1);
 };
 
 void() zombie_painc13 = [ 143, zombie_painc14 ]
@@ -825,7 +825,7 @@ void() zombie_painc18 = [ 148, zombie_run1 ]
 
 void() zombie_paind1 = [ 149, zombie_paind2 ]
 {
-	sound(self, CHAN_VOICE, "zombie/z_pain.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_VOICE, "zombie/z_pain.wav", 1, ATTN_NORM);
 };
 
 void() zombie_paind2 = [ 150, zombie_paind3 ]
@@ -858,7 +858,7 @@ void() zombie_paind8 = [ 156, zombie_paind9 ]
 
 void() zombie_paind9 = [ 157, zombie_paind10 ]
 {
-	ai_pain(SPAWN_CRUCIFIED);
+	ai_pain(1);
 };
 
 void() zombie_paind10 = [ 158, zombie_paind11 ]
@@ -880,7 +880,7 @@ void() zombie_paind13 = [ 161, zombie_run1 ]
 
 void() zombie_paine1 = [ 162, zombie_run1 ]
 {
-	sound(self, CHAN_VOICE, "zombie/z_pain.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_VOICE, "zombie/z_pain.wav", 1, ATTN_NORM);
 	self.health = 60;
 	zombie_die();
 };
@@ -892,55 +892,55 @@ void() zombie_paine2 = [ 163, zombie_paine3 ]
 
 void() zombie_paine3 = [ 164, zombie_paine4 ]
 {
-	ai_pain(TE_LIGHTNING1);
+	ai_pain(5);
 };
 
 void() zombie_paine4 = [ 165, zombie_paine5 ]
 {
-	ai_pain(AS_MELEE);
+	ai_pain(3);
 };
 
 void() zombie_paine5 = [ 166, zombie_paine6 ]
 {
-	ai_pain(SPAWN_CRUCIFIED);
+	ai_pain(1);
 };
 
 void() zombie_paine6 = [ 167, zombie_paine7 ]
 {
-	ai_pain(SPAWNFLAG_LASER);
+	ai_pain(2);
 };
 
 void() zombie_paine7 = [ 168, zombie_paine8 ]
 {
-	ai_pain(SPAWN_CRUCIFIED);
+	ai_pain(1);
 };
 
 void() zombie_paine8 = [ 169, zombie_paine9 ]
 {
-	ai_pain(SPAWN_CRUCIFIED);
+	ai_pain(1);
 };
 
 void() zombie_paine9 = [ 170, zombie_paine10 ]
 {
-	ai_pain(SPAWNFLAG_LASER);
+	ai_pain(2);
 };
 
 void() zombie_paine10 = [ 171, zombie_paine11 ]
 {
-	sound(self, CHAN_BODY, "zombie/z_fall.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_BODY, "zombie/z_fall.wav", 1, ATTN_NORM);
 	self.solid = SOLID_NOT;
 };
 
 void() zombie_paine11 = [ 172, zombie_paine12 ]
 {
-	self.nextthink = (self.nextthink + TE_LIGHTNING1);
+	self.nextthink = (self.nextthink + 5);
 	self.health = 60;
 };
 
 void() zombie_paine12 = [ 173, zombie_paine13 ]
 {
 	self.health = 60;
-	sound(self, CHAN_VOICE, "zombie/z_idle.wav", SPAWN_CRUCIFIED, ATTN_IDLE);
+	sound(self, CHAN_VOICE, "zombie/z_idle.wav", 1, ATTN_IDLE);
 	self.solid = SOLID_SLIDEBOX;
 	if (!walkmove(0, 0))
 	{
@@ -1000,22 +1000,22 @@ void() zombie_paine24 = [ 185, zombie_paine25 ]
 
 void() zombie_paine25 = [ 186, zombie_paine26 ]
 {
-	ai_painforward(TE_LIGHTNING1);
+	ai_painforward(5);
 };
 
 void() zombie_paine26 = [ 187, zombie_paine27 ]
 {
-	ai_painforward(AS_MELEE);
+	ai_painforward(3);
 };
 
 void() zombie_paine27 = [ 188, zombie_paine28 ]
 {
-	ai_painforward(SPAWN_CRUCIFIED);
+	ai_painforward(1);
 };
 
 void() zombie_paine28 = [ 189, zombie_paine29 ]
 {
-	ai_pain(SPAWN_CRUCIFIED);
+	ai_pain(1);
 };
 
 void() zombie_paine29 = [ 190, zombie_paine30 ]
@@ -1030,7 +1030,7 @@ void() zombie_paine30 = [ 191, zombie_run1 ]
 void() zombie_die =
 {
 	CheckGameOver();
-	sound(self, CHAN_VOICE, "zombie/z_gib.wav", SPAWN_CRUCIFIED, ATTN_NORM);
+	sound(self, CHAN_VOICE, "zombie/z_gib.wav", 1, ATTN_NORM);
 	ThrowHead("progs/h_zombie.mdl", self.health);
 	ThrowGib("progs/gib1.mdl", self.health);
 	ThrowGib("progs/gib2.mdl", self.health);
@@ -1042,20 +1042,20 @@ void(entity attacker, float take) zombie_pain =
 	local float r;
 
 	self.health = 60;
-	if ((take < TE_LIGHTNING3))
+	if ((take < 9))
 	{
 		return;
 	}
-	if ((self.inpain == SPAWNFLAG_LASER))
+	if ((self.inpain == 2))
 	{
 		return;
 	}
 	if (self.inpain)
 	{
-		self.pain_finished = (time + AS_MELEE);
+		self.pain_finished = (time + 3);
 		return;
 	}
-	self.inpain = SPAWN_CRUCIFIED;
+	self.inpain = 1;
 	r = random();
 	if ((r < 0.3))
 	{
