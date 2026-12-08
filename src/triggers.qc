@@ -43,7 +43,7 @@ void() multi_trigger =
 	self.takedamage = DAMAGE_NO;
 	activator = self.enemy;
 	SUB_UseTargets();
-	if ((self.wait > MSG_BROADCAST))
+	if ((self.wait > 0))
 	{
 		self.think = multi_wait;
 		self.nextthink = (time + self.wait);
@@ -77,7 +77,7 @@ void() multi_touch =
 	if ((self.movedir != '0 0 0'))
 	{
 		makevectors(other.angles);
-		if (((v_forward * self.movedir) < MSG_BROADCAST))
+		if (((v_forward * self.movedir) < 0))
 		{
 			return;
 		}
@@ -180,13 +180,13 @@ void() counter_use =
 	local string junk;
 
 	self.count = (self.count - 1);
-	if ((self.count < MSG_BROADCAST))
+	if ((self.count < 0))
 	{
 		return;
 	}
-	if ((self.count != MSG_BROADCAST))
+	if ((self.count != 0))
 	{
-		if (((activator.classname == "player") && ((self.spawnflags & SPAWNFLAG_NOMESSAGE) == MSG_BROADCAST)))
+		if (((activator.classname == "player") && ((self.spawnflags & SPAWNFLAG_NOMESSAGE) == 0)))
 		{
 			if ((self.count >= DOOR_DONT_LINK))
 			{
@@ -213,7 +213,7 @@ void() counter_use =
 		}
 		return;
 	}
-	if (((activator.classname == "player") && ((self.spawnflags & SPAWNFLAG_NOMESSAGE) == MSG_BROADCAST)))
+	if (((activator.classname == "player") && ((self.spawnflags & SPAWNFLAG_NOMESSAGE) == 0)))
 	{
 		centerprint(activator, "Sequence completed!");
 	}
@@ -317,7 +317,7 @@ void() teleport_touch =
 			return;
 		}
 	}
-	if (((other.health <= MSG_BROADCAST) || (other.solid != SOLID_SLIDEBOX)))
+	if (((other.health <= 0) || (other.solid != SOLID_SLIDEBOX)))
 	{
 		return;
 	}
@@ -477,7 +477,7 @@ void() trigger_push_touch =
 	}
 	else
 	{
-		if ((other.health > MSG_BROADCAST))
+		if ((other.health > 0))
 		{
 			other.velocity = ((self.speed * self.movedir) * 10);
 			if ((other.classname == "player"))

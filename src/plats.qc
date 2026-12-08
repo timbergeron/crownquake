@@ -72,7 +72,7 @@ void() plat_center_touch =
 	{
 		return;
 	}
-	if ((other.health <= MSG_BROADCAST))
+	if ((other.health <= 0))
 	{
 		return;
 	}
@@ -96,7 +96,7 @@ void() plat_outside_touch =
 	{
 		return;
 	}
-	if ((other.health <= MSG_BROADCAST))
+	if ((other.health <= 0))
 	{
 		return;
 	}
@@ -158,7 +158,7 @@ void() func_plat =
 	{
 		self.t_width = 10;
 	}
-	if ((self.sounds == MSG_BROADCAST))
+	if ((self.sounds == 0))
 	{
 		self.sounds = WEAPON_ROCKET;
 	}
@@ -264,7 +264,7 @@ void() train_next =
 	}
 	else
 	{
-		self.wait = MSG_BROADCAST;
+		self.wait = 0;
 	}
 	sound(self, CHAN_VOICE, self.noise1, 1, ATTN_NORM);
 	SUB_CalcMove((targ.origin - self.mins), self.speed, train_wait);
@@ -298,7 +298,7 @@ void() func_train =
 	{
 		self.dmg = WEAPON_ROCKET;
 	}
-	if ((self.sounds == MSG_BROADCAST))
+	if ((self.sounds == 0))
 	{
 		self.noise = "misc/null.wav";
 		precache_sound("misc/null.wav");

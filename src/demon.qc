@@ -205,12 +205,12 @@ void() demon1_atta1 = [ 54, demon1_atta2 ]
 
 void() demon1_atta2 = [ 55, demon1_atta3 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() demon1_atta3 = [ 56, demon1_atta4 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() demon1_atta4 = [ 57, demon1_atta5 ]
@@ -429,7 +429,7 @@ float() CheckDemonJump =
 		return (FALSE);
 	}
 	dist = (self.enemy.origin - self.origin);
-	dist_z = MSG_BROADCAST;
+	dist_z = 0;
 	d = vlen(dist);
 	if ((d < DOOR_TOGGLE))
 	{
@@ -490,7 +490,7 @@ void() Demon_JumpTouch =
 {
 	local float ldmg;
 
-	if ((self.health <= MSG_BROADCAST))
+	if ((self.health <= 0))
 	{
 		return;
 	}

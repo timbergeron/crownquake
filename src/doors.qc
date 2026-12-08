@@ -10,7 +10,7 @@ void() door_go_up;
 void() door_blocked =
 {
 	T_Damage(other, self, self, self.dmg);
-	if ((self.wait >= MSG_BROADCAST))
+	if ((self.wait >= 0))
 	{
 		if ((self.state == STATE_DOWN))
 		{
@@ -125,7 +125,7 @@ void() door_use =
 
 void() door_trigger_touch =
 {
-	if ((other.health <= MSG_BROADCAST))
+	if ((other.health <= 0))
 	{
 		return;
 	}
@@ -189,7 +189,7 @@ void() door_touch =
 				}
 				else
 				{
-					if ((world.worldtype == MSG_BROADCAST))
+					if ((world.worldtype == 0))
 					{
 						centerprint(other, "You need the silver key");
 						sound(self, CHAN_VOICE, self.noise3, 1, ATTN_NORM);
@@ -213,7 +213,7 @@ void() door_touch =
 				}
 				else
 				{
-					if ((world.worldtype == MSG_BROADCAST))
+					if ((world.worldtype == 0))
 					{
 						centerprint(other, "You need the gold key");
 						sound(self, CHAN_VOICE, self.noise3, 1, ATTN_NORM);
@@ -373,7 +373,7 @@ void() LinkDoors =
 
 void() func_door =
 {
-	if ((world.worldtype == MSG_BROADCAST))
+	if ((world.worldtype == 0))
 	{
 		precache_sound("doors/medtry.wav");
 		precache_sound("doors/meduse.wav");
@@ -404,7 +404,7 @@ void() func_door =
 			}
 		}
 	}
-	if ((self.sounds == MSG_BROADCAST))
+	if ((self.sounds == 0))
 	{
 		precache_sound("misc/null.wav");
 		precache_sound("misc/null.wav");
@@ -650,7 +650,7 @@ void() secret_touch =
 
 void() func_door_secret =
 {
-	if ((self.sounds == MSG_BROADCAST))
+	if ((self.sounds == 0))
 	{
 		self.sounds = AS_MELEE;
 	}

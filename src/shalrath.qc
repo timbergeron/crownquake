@@ -23,22 +23,22 @@ void() shal_walk2 = [ 25, shal_walk3 ]
 
 void() shal_walk3 = [ 26, shal_walk4 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() shal_walk4 = [ 27, shal_walk5 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() shal_walk5 = [ 28, shal_walk6 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() shal_walk6 = [ 29, shal_walk7 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() shal_walk7 = [ 30, shal_walk8 ]
@@ -58,7 +58,7 @@ void() shal_walk9 = [ 32, shal_walk10 ]
 
 void() shal_walk10 = [ 33, shal_walk11 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() shal_walk11 = [ 34, shal_walk12 ]
@@ -87,22 +87,22 @@ void() shal_run2 = [ 25, shal_run3 ]
 
 void() shal_run3 = [ 26, shal_run4 ]
 {
-	ai_run(MSG_BROADCAST);
+	ai_run(0);
 };
 
 void() shal_run4 = [ 27, shal_run5 ]
 {
-	ai_run(MSG_BROADCAST);
+	ai_run(0);
 };
 
 void() shal_run5 = [ 28, shal_run6 ]
 {
-	ai_run(MSG_BROADCAST);
+	ai_run(0);
 };
 
 void() shal_run6 = [ 29, shal_run7 ]
 {
-	ai_run(MSG_BROADCAST);
+	ai_run(0);
 };
 
 void() shal_run7 = [ 30, shal_run8 ]
@@ -122,7 +122,7 @@ void() shal_run9 = [ 32, shal_run10 ]
 
 void() shal_run10 = [ 33, shal_run11 ]
 {
-	ai_run(MSG_BROADCAST);
+	ai_run(0);
 };
 
 void() shal_run11 = [ 34, shal_run12 ]

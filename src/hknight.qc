@@ -14,7 +14,7 @@ void(float offset) hknight_shot =
 	makevectors(offang);
 	org = (((self.origin + self.mins) + (self.size * 0.5)) + (v_forward * 20));
 	vec = normalize(v_forward);
-	vec_z = ((MSG_BROADCAST - vec_z) + ((random() - 0.5) * 0.1));
+	vec_z = ((0 - vec_z) + ((random() - 0.5) * 0.1));
 	launch_spike(org, vec);
 	newmis.classname = "knightspike";
 	setmodel(newmis, "progs/k_spike.mdl");
@@ -437,7 +437,7 @@ void() hknight_magica8 = [ 86, hknight_magica9 ]
 
 void() hknight_magica9 = [ 87, hknight_magica10 ]
 {
-	hknight_shot(MSG_BROADCAST);
+	hknight_shot(0);
 };
 
 void() hknight_magica10 = [ 88, hknight_magica11 ]
@@ -507,7 +507,7 @@ void() hknight_magicb8 = [ 100, hknight_magicb9 ]
 
 void() hknight_magicb9 = [ 101, hknight_magicb10 ]
 {
-	hknight_shot(MSG_BROADCAST);
+	hknight_shot(0);
 };
 
 void() hknight_magicb10 = [ 102, hknight_magicb11 ]
@@ -567,7 +567,7 @@ void() hknight_magicc7 = [ 161, hknight_magicc8 ]
 
 void() hknight_magicc8 = [ 162, hknight_magicc9 ]
 {
-	hknight_shot(MSG_BROADCAST);
+	hknight_shot(0);
 };
 
 void() hknight_magicc9 = [ 163, hknight_magicc10 ]
@@ -814,12 +814,12 @@ void() hknight_smash9 = [ 130, hknight_smash10 ]
 
 void() hknight_smash10 = [ 131, hknight_smash11 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() hknight_smash11 = [ 132, hknight_run1 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() hknight_watk1 = [ 133, hknight_watk2 ]
@@ -829,12 +829,12 @@ void() hknight_watk1 = [ 133, hknight_watk2 ]
 
 void() hknight_watk2 = [ 134, hknight_watk3 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() hknight_watk3 = [ 135, hknight_watk4 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() hknight_watk4 = [ 136, hknight_watk5 ]
@@ -887,17 +887,17 @@ void() hknight_watk12 = [ 144, hknight_watk13 ]
 
 void() hknight_watk13 = [ 145, hknight_watk14 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() hknight_watk14 = [ 146, hknight_watk15 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() hknight_watk15 = [ 147, hknight_watk16 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() hknight_watk16 = [ 148, hknight_watk17 ]
@@ -987,7 +987,7 @@ void() hknight_melee =
 			if ((hknight_type == AS_MELEE))
 			{
 				hknight_watk1();
-				hknight_type = MSG_BROADCAST;
+				hknight_type = 0;
 			}
 		}
 	}

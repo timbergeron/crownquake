@@ -17,10 +17,10 @@ float(entity rtarget, entity rignore) RalCanDie =
 	tempent = find(world, chess_team, enteamstr);
 	while ((tempent != world))
 	{
-		if ((((tempent != rignore) && (tempent.flags & FL_MONSTER)) && (tempent.health > MSG_BROADCAST)))
+		if ((((tempent != rignore) && (tempent.flags & FL_MONSTER)) && (tempent.health > 0)))
 		{
 			result = CheckValidMove(tempent, rtarget.location, rtarget, FALSE);
-			if ((result > MSG_BROADCAST))
+			if ((result > 0))
 			{
 				return (TRUE);
 			}
@@ -43,7 +43,7 @@ float(entity ent, float loc) CanMoveKingLive =
 		return (FALSE);
 	}
 	result = CheckValidMove(ent, loc, at_loc, FALSE);
-	if ((result == MSG_BROADCAST))
+	if ((result == 0))
 	{
 		return (FALSE);
 	}
@@ -70,7 +70,7 @@ float(float loc, string team_str) FriendlyCanMove =
 	raltrav = find(world, chess_team, team_str);
 	while ((raltrav != world))
 	{
-		if (((raltrav.health > MSG_BROADCAST) && (raltrav.flags & FL_MONSTER)))
+		if (((raltrav.health > 0) && (raltrav.flags & FL_MONSTER)))
 		{
 			if (CanMoveKingLive(raltrav, loc))
 			{
@@ -154,7 +154,7 @@ float() IsCheckmate =
 	{
 		if ((tattacker.owner != rking.owner))
 		{
-			if (((tattacker.flags & FL_MONSTER) && (tattacker.health > MSG_BROADCAST)))
+			if (((tattacker.flags & FL_MONSTER) && (tattacker.health > 0)))
 			{
 				if (CanMove(tattacker, rking.location, FALSE))
 				{
@@ -579,7 +579,7 @@ void() ShowBoard =
 	if ((ctstr == "white"))
 	{
 		c_y = 8;
-		while ((c_y > MSG_BROADCAST))
+		while ((c_y > 0))
 		{
 			sprint(self, "| ");
 			while ((c_x < TE_LIGHTNING3))
@@ -603,7 +603,7 @@ void() ShowBoard =
 		while ((c_y < TE_LIGHTNING3))
 		{
 			sprint(self, "| ");
-			while ((c_x > MSG_BROADCAST))
+			while ((c_x > 0))
 			{
 				SEAL(c_x, c_y);
 				if ((c_x != SPAWN_CRUCIFIED))
@@ -815,7 +815,7 @@ void() MakeQueen =
 	{
 		self.attack_state = AS_MISSILE;
 	}
-	Queening = MSG_BROADCAST;
+	Queening = 0;
 	if ((QueenTo == "chess_queen"))
 	{
 		Q_Queen();

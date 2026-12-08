@@ -83,7 +83,7 @@ float() CheckAttack =
 	if ((enemy_range == RANGE_MELEE))
 	{
 		chance = 0.9;
-		self.attack_finished = MSG_BROADCAST;
+		self.attack_finished = 0;
 	}
 	else
 	{
@@ -113,7 +113,7 @@ float() CheckAttack =
 			}
 			else
 			{
-				chance = MSG_BROADCAST;
+				chance = 0;
 			}
 		}
 	}
@@ -252,7 +252,7 @@ float() SoldierCheckAttack =
 			}
 			else
 			{
-				chance = MSG_BROADCAST;
+				chance = 0;
 			}
 		}
 	}
@@ -357,7 +357,7 @@ float() OgreCheckAttack =
 			}
 			else
 			{
-				chance = MSG_BROADCAST;
+				chance = 0;
 			}
 		}
 	}

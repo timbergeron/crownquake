@@ -100,7 +100,7 @@ void(float damage) spawn_touchblood =
 
 void(vector org, vector vel) SpawnChunk =
 {
-	particle(org, (vel * 0.02), MSG_BROADCAST, 10);
+	particle(org, (vel * 0.02), 0, 10);
 };
 entity multi_ent;
 float multi_damage;
@@ -108,7 +108,7 @@ float multi_damage;
 void() ClearMultiDamage =
 {
 	multi_ent = world;
-	multi_damage = MSG_BROADCAST;
+	multi_damage = 0;
 };
 
 void() ApplyMultiDamage =
@@ -171,7 +171,7 @@ void(float shotcount, vector dir, vector spread) FireBullets =
 	src = (self.origin + (v_forward * 10));
 	src_z = (self.absmin_z + (self.size_z * 0.7));
 	ClearMultiDamage();
-	while ((shotcount > MSG_BROADCAST))
+	while ((shotcount > 0))
 	{
 		direction = ((dir + ((crandom() * spread_x) * v_right)) + ((crandom() * spread_y) * v_up));
 		traceline(src, (src + (direction * IT_CELLS)), FALSE, self);
@@ -316,9 +316,9 @@ void(vector p1, vector p2, entity from, float damage) LightningDamage =
 
 	f = (p2 - p1);
 	normalize(f);
-	f_x = (MSG_BROADCAST - f_y);
+	f_x = (0 - f_y);
 	f_y = f_x;
-	f_z = MSG_BROADCAST;
+	f_z = 0;
 	f = (f * CF_CHECK_NOTIFY);
 	e2 = world;
 	e1 = world;
@@ -365,7 +365,7 @@ void() W_FireLightning =
 	if ((self.waterlevel > 1))
 	{
 		cells = self.ammo_cells;
-		self.ammo_cells = MSG_BROADCAST;
+		self.ammo_cells = 0;
 		T_RadiusDamage(self, self, (35 * cells), world);
 		W_SetCurrentAmmo();
 		return;
@@ -649,7 +649,7 @@ float() W_BestWeapon =
 
 float() W_CheckNoAmmo =
 {
-	if ((self.currentammo > MSG_BROADCAST))
+	if ((self.currentammo > 0))
 	{
 		return (TRUE);
 	}
@@ -778,7 +778,7 @@ void() W_ChangeWeapon =
 	local float fl;
 
 	it = self.items;
-	am = MSG_BROADCAST;
+	am = 0;
 	if ((self.impulse == 1))
 	{
 		fl = IT_AXE;
@@ -860,7 +860,7 @@ void() W_ChangeWeapon =
 			}
 		}
 	}
-	self.impulse = MSG_BROADCAST;
+	self.impulse = 0;
 	if (!(self.items & fl))
 	{
 		sprint(self, "no weapon.\n");
@@ -888,7 +888,7 @@ void() CheatCommand =
 	self.ammo_cells = 200;
 	self.items = (self.items | IT_LIGHTNING);
 	self.weapon = IT_ROCKET_LAUNCHER;
-	self.impulse = MSG_BROADCAST;
+	self.impulse = 0;
 	W_SetCurrentAmmo();
 };
 
@@ -898,10 +898,10 @@ void() CycleWeaponCommand =
 	local float am;
 
 	it = self.items;
-	self.impulse = MSG_BROADCAST;
+	self.impulse = 0;
 	while (1)
 	{
-		am = MSG_BROADCAST;
+		am = 0;
 		if ((self.weapon == IT_LIGHTNING))
 		{
 			self.weapon = IT_AXE;
@@ -983,7 +983,7 @@ void() CycleWeaponCommand =
 				}
 			}
 		}
-		if (((it & self.weapon) && (am == MSG_BROADCAST)))
+		if (((it & self.weapon) && (am == 0)))
 		{
 			W_SetCurrentAmmo();
 			return;
@@ -997,10 +997,10 @@ void() CycleWeaponReverseCommand =
 	local float am;
 
 	it = self.items;
-	self.impulse = MSG_BROADCAST;
+	self.impulse = 0;
 	while (1)
 	{
-		am = MSG_BROADCAST;
+		am = 0;
 		if ((self.weapon == IT_LIGHTNING))
 		{
 			self.weapon = IT_ROCKET_LAUNCHER;
@@ -1082,7 +1082,7 @@ void() CycleWeaponReverseCommand =
 				}
 			}
 		}
-		if (((it & self.weapon) && (am == MSG_BROADCAST)))
+		if (((it & self.weapon) && (am == 0)))
 		{
 			W_SetCurrentAmmo();
 			return;
@@ -1117,32 +1117,32 @@ void() ImpulseCommands =
 			ChessPerftCancel();
 		else
 			mysprint(self, "Chess perft is running; impulse 243 cancels it\n");
-		self.impulse = MSG_BROADCAST;
+		self.impulse = 0;
 		return;
 	}
 	if ((self.impulse == 61))
 	{
 		if ((self.spectator != TRUE))
 			UndoMove();
-		self.impulse = MSG_BROADCAST;
+		self.impulse = 0;
 		return;
 	}
 	if (self.menu_screen)
 	{
 		Menu_Select(self.impulse);
-		self.impulse = MSG_BROADCAST;
+		self.impulse = 0;
 		return;
 	}
 	if ((self.impulse == 242))
 	{
 		Menu_Open(MENU_SCREEN_PAUSE);
-		self.impulse = MSG_BROADCAST;
+		self.impulse = 0;
 		return;
 	}
 	if ((self.impulse == 200))
 	{
 		Menu_Open(MENU_SCREEN_HELP);
-		self.impulse = MSG_BROADCAST;
+		self.impulse = 0;
 		return;
 	}
 	if (((self.impulse >= 1) && (self.impulse <= WEAPON_BIG)))
@@ -1181,7 +1181,7 @@ void() ImpulseCommands =
 	if ((self.impulse == 243))
 	{
 		ChessPerftStart(self);
-		self.impulse = MSG_BROADCAST;
+		self.impulse = 0;
 		return;
 	}
 	if ((self.spectator != TRUE))
@@ -1189,14 +1189,14 @@ void() ImpulseCommands =
 		if ((((!gameover && (current_turn != world)) && current_turn.is_bot) && (((self.impulse == 20) || (self.impulse == 60)) || (self.impulse == 100))))
 		{
 			sprint(self, "Computer is thinking\n");
-			self.impulse = MSG_BROADCAST;
+			self.impulse = 0;
 			return;
 		}
 		if ((self.impulse == 20))
 		{
 			if ((!single_player && (self != current_turn)))
 			{
-				self.impulse = MSG_BROADCAST;
+				self.impulse = 0;
 				return;
 			}
 			if ((Queening == 1))
@@ -1230,13 +1230,13 @@ void() ImpulseCommands =
 						}
 					}
 				}
-				self.impulse = MSG_BROADCAST;
+				self.impulse = 0;
 				return;
 			}
 			if ((game_checkers && checkers_must_jump))
 			{
 				centerprint(self, "You must finish the jump\n");
-				self.impulse = MSG_BROADCAST;
+				self.impulse = 0;
 				return;
 			}
 			if ((current_turn.chess_flags & CF_SELECTED_PIECE))
@@ -1285,13 +1285,13 @@ void() ImpulseCommands =
 						{
 							mycentreprint(current_turn, "You must move");
 						}
-						self.impulse = MSG_BROADCAST;
+						self.impulse = 0;
 						return;
 					}
 					mycentreprint(current_turn, "Turn passed\n");
 					current_turn.last_moved = world;
-					current_turn.last_move_from = MSG_BROADCAST;
-					current_turn.last_move_to = MSG_BROADCAST;
+					current_turn.last_move_from = 0;
+					current_turn.last_move_to = 0;
 					next_turn();
 				}
 			}
@@ -1339,7 +1339,7 @@ void() ImpulseCommands =
 			sprint(self, "Del       Unselect lighted piece\n");
 		}
 	}
-	self.impulse = MSG_BROADCAST;
+	self.impulse = 0;
 };
 
 void() W_WeaponFrame =
@@ -1348,14 +1348,14 @@ void() W_WeaponFrame =
 
 	if (((self.menu_screen || (self.impulse == 242)) || (self.impulse == 200)))
 	{
-		if ((self.impulse > MSG_BROADCAST))
+		if ((self.impulse > 0))
 		{
 			ImpulseCommands();
 		}
 		Menu_Render();
 		return;
 	}
-	if (((time_per_turn > MSG_BROADCAST) && (current_turn != world)))
+	if (((time_per_turn > 0) && (current_turn != world)))
 	{
 		time_left = ceil((time_per_turn - (time - current_turn.turn_starttime)));
 		if ((self.armorvalue != time_left))
@@ -1365,16 +1365,16 @@ void() W_WeaponFrame =
 	}
 	else
 	{
-		if ((self.armorvalue != MSG_BROADCAST))
+		if ((self.armorvalue != 0))
 		{
-			self.armorvalue = MSG_BROADCAST;
+			self.armorvalue = 0;
 		}
 	}
 	if ((time < self.attack_finished))
 	{
 		return;
 	}
-	if ((self.impulse > MSG_BROADCAST))
+	if ((self.impulse > 0))
 	{
 		ImpulseCommands();
 	}

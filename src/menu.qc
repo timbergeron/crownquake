@@ -71,7 +71,7 @@ void(entity client, float screen) Menu_OpenForClient =
 	}
 	client.menu_screen = screen;
 	client.menu_cursor = 1;
-	client.menu_refresh = MSG_BROADCAST;
+	client.menu_refresh = 0;
 };
 
 void(entity client) Menu_ClearClient =
@@ -81,10 +81,10 @@ void(entity client) Menu_ClearClient =
 		return;
 	}
 	client.menu_screen = MENU_SCREEN_NONE;
-	client.menu_cursor = MSG_BROADCAST;
-	client.menu_refresh = MSG_BROADCAST;
-	client.menu_open_time = MSG_BROADCAST;
-	client.menu_accept_time = MSG_BROADCAST;
+	client.menu_cursor = 0;
+	client.menu_refresh = 0;
+	client.menu_open_time = 0;
+	client.menu_accept_time = 0;
 	client.menu_return_screen = MENU_SCREEN_NONE;
 	client.menu_winner = world;
 	centerprint(client, "");
@@ -144,15 +144,15 @@ void() Menu_RestoreGameBindsAll =
 
 void() Menu_Close =
 {
-	if (((self.menu_open_time > MSG_BROADCAST) && (time_per_turn > MSG_BROADCAST)) && (((current_turn == self) || (single_player && (current_turn.owner == self)))))
+	if (((self.menu_open_time > 0) && (time_per_turn > 0)) && (((current_turn == self) || (single_player && (current_turn.owner == self)))))
 	{
 		current_turn.turn_starttime = (current_turn.turn_starttime + (time - self.menu_open_time));
 	}
 	self.menu_screen = MENU_SCREEN_NONE;
-	self.menu_cursor = MSG_BROADCAST;
-	self.menu_refresh = MSG_BROADCAST;
-	self.menu_open_time = MSG_BROADCAST;
-	self.menu_accept_time = MSG_BROADCAST;
+	self.menu_cursor = 0;
+	self.menu_refresh = 0;
+	self.menu_open_time = 0;
+	self.menu_accept_time = 0;
 	self.menu_return_screen = MENU_SCREEN_NONE;
 	centerprint(self, "");
 };
@@ -182,7 +182,7 @@ void() Menu_OpenStartupModeSelect =
 	client.menu_return_screen = MENU_SCREEN_NONE;
 	Menu_OpenForClient(client, MENU_SCREEN_NEWGAME);
 	Menu_EnablePregameFlyBinds(client);
-	Menu_DebugState(client, "open startup", MSG_BROADCAST);
+	Menu_DebugState(client, "open startup", 0);
 };
 
 void(float use_checkers) Menu_StartWaitingForSecondPlayer =
@@ -198,16 +198,16 @@ void(float use_checkers) Menu_StartWaitingForSecondPlayer =
 	action_flag = TRUE;
 	king_dead = FALSE;
 	ralcheckmate = FALSE;
-	Queening = MSG_BROADCAST;
+	Queening = 0;
 	QueenEnt = world;
 	QueenTo = "";
 	current_enemy = world;
 	current_turn = world;
 	current_selected = world;
-	current_dest_int = MSG_BROADCAST;
+	current_dest_int = 0;
 	LastMoved = world;
-	LastMovedLocation = MSG_BROADCAST;
-	movenum = MSG_BROADCAST;
+	LastMovedLocation = 0;
+	movenum = 0;
 	ClearLastHighlight();
 	if (game_checkers)
 	{
@@ -220,13 +220,13 @@ void(float use_checkers) Menu_StartWaitingForSecondPlayer =
 	}
 	if ((player1 != world))
 	{
-		player1.frags = MSG_BROADCAST;
-		player1.currentammo = MSG_BROADCAST;
-		player1.chess_flags = MSG_BROADCAST;
+		player1.frags = 0;
+		player1.currentammo = 0;
+		player1.chess_flags = 0;
 		player1.skin = 1;
 		player1.last_moved = world;
-		player1.last_move_from = MSG_BROADCAST;
-		player1.last_move_to = MSG_BROADCAST;
+		player1.last_move_from = 0;
+		player1.last_move_to = 0;
 		AllocateMonsters(player1);
 		message_target = Menu_ClientForSide(player1);
 		if ((message_entity == world))
@@ -349,7 +349,7 @@ void(float bot_side) Menu_StartCheckersBotGame =
 	Menu_DebugState(self, "start computer game", bot_side);
 	if ((!single_player && (player2 != world)))
 	{
-		self.menu_refresh = MSG_BROADCAST;
+		self.menu_refresh = 0;
 		return;
 	}
 	cvar_set("bot", ftos(bot_side));
@@ -463,7 +463,7 @@ void(entity loser) Menu_ResignSide =
 		winner.skin = SPAWN_CRUCIFIED;
 	}
 	mycentreprint(loser, "You have resigned.");
-	loser.skin = MSG_BROADCAST;
+	loser.skin = 0;
 	bprint("** ");
 	if ((loser.netname != ""))
 	{
@@ -488,7 +488,7 @@ void(float bot_side) Menu_SetCheckersBot =
 {
 	if (!single_player)
 	{
-		self.menu_refresh = MSG_BROADCAST;
+		self.menu_refresh = 0;
 		return;
 	}
 	cvar_set("bot", ftos(bot_side));
@@ -505,7 +505,7 @@ void() Menu_ToggleMoveHints =
 	else
 		cvar_set("movehints", "1");
 	ClearMoveHints();
-	self.menu_refresh = MSG_BROADCAST;
+	self.menu_refresh = 0;
 };
 
 void() Menu_SelectPause =
@@ -548,7 +548,7 @@ void() Menu_SelectPause =
 			}
 			else
 			{
-				self.menu_refresh = MSG_BROADCAST;
+				self.menu_refresh = 0;
 			}
 			return;
 		}
@@ -557,7 +557,7 @@ void() Menu_SelectPause =
 	{
 		if (self.spectator)
 		{
-			self.menu_refresh = MSG_BROADCAST;
+			self.menu_refresh = 0;
 			return;
 		}
 		if (single_player)
@@ -597,7 +597,7 @@ void() Menu_SelectPause =
 		}
 		else
 		{
-			self.menu_refresh = MSG_BROADCAST;
+			self.menu_refresh = 0;
 		}
 		return;
 	}
@@ -606,7 +606,7 @@ void() Menu_SelectPause =
 		Menu_Close();
 		return;
 	}
-	self.menu_refresh = MSG_BROADCAST;
+	self.menu_refresh = 0;
 };
 
 void() Menu_SelectHelp =
@@ -629,7 +629,7 @@ void() Menu_SelectHelp =
 		Menu_Close();
 		return;
 	}
-	self.menu_refresh = MSG_BROADCAST;
+	self.menu_refresh = 0;
 };
 
 void() Menu_SelectGameOver =
@@ -663,7 +663,7 @@ void() Menu_SelectGameOver =
 		}
 		else
 		{
-			self.menu_refresh = MSG_BROADCAST;
+			self.menu_refresh = 0;
 		}
 		return;
 	}
@@ -672,7 +672,7 @@ void() Menu_SelectGameOver =
 		Menu_Close();
 		return;
 	}
-	self.menu_refresh = MSG_BROADCAST;
+	self.menu_refresh = 0;
 };
 
 void() Menu_SelectNewGame =
@@ -698,7 +698,7 @@ void() Menu_SelectNewGame =
 	{
 		if (menu_startup_pending)
 		{
-			self.menu_refresh = MSG_BROADCAST;
+			self.menu_refresh = 0;
 			return;
 		}
 		if (self.menu_return_screen)
@@ -712,14 +712,14 @@ void() Menu_SelectNewGame =
 		}
 		return;
 	}
-	self.menu_refresh = MSG_BROADCAST;
+	self.menu_refresh = 0;
 };
 
 void() Menu_SelectMap =
 {
 	if (((self.impulse < 1) || (self.impulse > 4)))
 	{
-		self.menu_refresh = MSG_BROADCAST;
+		self.menu_refresh = 0;
 		return;
 	}
 	if ((self.impulse == 4))
@@ -765,7 +765,7 @@ void() Menu_SelectGameType =
 		Menu_Open(MENU_SCREEN_NEWGAME);
 		return;
 	}
-	self.menu_refresh = MSG_BROADCAST;
+	self.menu_refresh = 0;
 };
 
 void() Menu_SelectSide =
@@ -791,7 +791,7 @@ void() Menu_SelectSide =
 		Menu_Open(MENU_SCREEN_GAMETYPE);
 		return;
 	}
-	self.menu_refresh = MSG_BROADCAST;
+	self.menu_refresh = 0;
 };
 
 void() Menu_SelectBotLevel =
@@ -820,7 +820,7 @@ void() Menu_SelectBotLevel =
 		}
 		return;
 	}
-	self.menu_refresh = MSG_BROADCAST;
+	self.menu_refresh = 0;
 };
 
 void(float imp) Menu_Select =
@@ -829,7 +829,7 @@ void(float imp) Menu_Select =
 	if ((time < self.menu_accept_time))
 	{
 		Menu_DebugState(self, "ignored repeated input", imp);
-		self.impulse = MSG_BROADCAST;
+		self.impulse = 0;
 		return;
 	}
 	self.impulse = imp;

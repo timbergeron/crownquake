@@ -53,7 +53,7 @@ float(entity side) ChessPerftCountLegalMoves =
 	local float max_promotion;
 	local float count;
 
-	count = MSG_BROADCAST;
+	count = 0;
 	piece = find(world, chess_team, side.chess_team);
 	while ((piece != world))
 	{
@@ -75,7 +75,7 @@ float(entity side) ChessPerftCountLegalMoves =
 					if ((chess_bot_work > chess_perft_work_limit))
 					{
 						chess_perft_abort = TRUE;
-						return (MSG_BROADCAST);
+						return (0);
 					}
 					promotion = (promotion + 1);
 				}
@@ -110,7 +110,7 @@ float(entity side, entity piece, float to_loc, float promotion) ChessPerftApplyA
 		return (-1);
 	captured = ChessCapturedForMove(piece, to_loc);
 	rook = ChessCastleRook(piece, to_loc);
-	rook_dest = MSG_BROADCAST;
+	rook_dest = 0;
 	if ((rook != world))
 		rook_dest = ChessCastleRookDest(piece, to_loc);
 	old_loc = piece.location;
@@ -119,16 +119,16 @@ float(entity side, entity piece, float to_loc, float promotion) ChessPerftApplyA
 	old_last_moved = side.last_moved;
 	old_last_from = side.last_move_from;
 	old_last_to = side.last_move_to;
-	captured_loc = MSG_BROADCAST;
-	captured_health = MSG_BROADCAST;
-	rook_loc = MSG_BROADCAST;
+	captured_loc = 0;
+	captured_health = 0;
+	rook_loc = 0;
 	rook_hasmoved = FALSE;
 	if ((captured != world))
 	{
 		captured_loc = captured.location;
 		captured_health = captured.health;
 		ChessSetOccupant(captured_loc, world);
-		captured.location = MSG_BROADCAST;
+		captured.location = 0;
 		captured.health = -10;
 	}
 	ChessSetOccupant(old_loc, world);
@@ -149,7 +149,7 @@ float(entity side, entity piece, float to_loc, float promotion) ChessPerftApplyA
 	side.last_moved = piece;
 	side.last_move_from = old_loc;
 	side.last_move_to = to_loc;
-	chess_bot_work = MSG_BROADCAST;
+	chess_bot_work = 0;
 	count = ChessPerftCountLegalMoves(side.opponent);
 	ChessSetOccupant(to_loc, world);
 	piece.location = old_loc;
@@ -181,7 +181,7 @@ float(entity piece, float to_loc, float promotion) ChessPerftApplyRoot =
 		return (FALSE);
 	chess_perft_root_captured = ChessCapturedForMove(piece, to_loc);
 	chess_perft_root_rook = ChessCastleRook(piece, to_loc);
-	chess_perft_root_rook_dest = MSG_BROADCAST;
+	chess_perft_root_rook_dest = 0;
 	if ((chess_perft_root_rook != world))
 		chess_perft_root_rook_dest = ChessCastleRookDest(piece, to_loc);
 	chess_perft_root_old_loc = piece.location;
@@ -190,10 +190,10 @@ float(entity piece, float to_loc, float promotion) ChessPerftApplyRoot =
 	chess_perft_root_old_last_moved = chess_perft_side.last_moved;
 	chess_perft_root_old_last_from = chess_perft_side.last_move_from;
 	chess_perft_root_old_last_to = chess_perft_side.last_move_to;
-	chess_perft_root_captured_loc = MSG_BROADCAST;
-	chess_perft_root_captured_health = MSG_BROADCAST;
+	chess_perft_root_captured_loc = 0;
+	chess_perft_root_captured_health = 0;
 	chess_perft_root_captured_ischecker = FALSE;
-	chess_perft_root_rook_loc = MSG_BROADCAST;
+	chess_perft_root_rook_loc = 0;
 	chess_perft_root_rook_hasmoved = FALSE;
 	if ((chess_perft_root_captured != world))
 	{
@@ -201,7 +201,7 @@ float(entity piece, float to_loc, float promotion) ChessPerftApplyRoot =
 		chess_perft_root_captured_health = chess_perft_root_captured.health;
 		chess_perft_root_captured_ischecker = chess_perft_root_captured.ischecker;
 		ChessSetOccupant(chess_perft_root_captured_loc, world);
-		chess_perft_root_captured.location = MSG_BROADCAST;
+		chess_perft_root_captured.location = 0;
 		chess_perft_root_captured.ischecker = TRUE;
 	}
 	ChessSetOccupant(chess_perft_root_old_loc, world);
@@ -353,7 +353,7 @@ float() ChessPerftStep =
 		count = ChessPerftApplyAndCount(chess_perft_side.opponent, chess_perft_reply_piece, to_loc, chess_perft_reply_promotion);
 		if (chess_perft_abort)
 			return (FALSE);
-		if ((count >= MSG_BROADCAST))
+		if ((count >= 0))
 			chess_perft_total = (chess_perft_total + count);
 	}
 	ChessPerftAdvanceReply(chess_perft_reply_candidate, to_loc);
@@ -373,7 +373,7 @@ void() ChessPerftFinish =
 		bprint(ftos(chess_perft_work_limit));
 		bprint(")\n");
 	}
-	else if ((chess_perft_expected > MSG_BROADCAST))
+	else if ((chess_perft_expected > 0))
 	{
 		if ((chess_perft_total == chess_perft_expected))
 			bprint(" PASS\n");
@@ -388,7 +388,7 @@ void() ChessPerftFinish =
 		bprint("\n");
 	if (!ChessBotInvariantsRestored())
 		bprint("** CHESS PERFT ERROR: board state was not restored\n");
-	if (((current_turn != world) && (time_per_turn > MSG_BROADCAST)))
+	if (((current_turn != world) && (time_per_turn > 0)))
 		current_turn.turn_starttime = (current_turn.turn_starttime + (time - chess_perft_start_time));
 	action_flag = chess_perft_action_before;
 	chess_perft_running = FALSE;
@@ -413,7 +413,7 @@ void() ChessPerftThink =
 		batch = 8;
 	else if ((chess_perft_depth == 3))
 		batch = 1;
-	processed = MSG_BROADCAST;
+	processed = 0;
 	status = TRUE;
 	while (((processed < batch) && status))
 	{
@@ -468,14 +468,14 @@ void(entity requester) ChessPerftStart =
 	chess_perft_abort = FALSE;
 	standard_start = ChessPerftStartingPosition();
 	chess_perft_expected = floor(cvar("chessperft_expected"));
-	if ((standard_start && (chess_perft_expected <= MSG_BROADCAST)))
+	if ((standard_start && (chess_perft_expected <= 0)))
 	{
 		if ((chess_perft_depth == 1)) chess_perft_expected = 20;
 		else if ((chess_perft_depth == 2)) chess_perft_expected = 400;
 		else chess_perft_expected = 8902;
 	}
 	chess_perft_side = current_turn;
-	chess_perft_total = MSG_BROADCAST;
+	chess_perft_total = 0;
 	chess_perft_root_piece = ChessBotNextRootPiece(chess_perft_side, world);
 	chess_perft_root_candidate = 1;
 	chess_perft_root_promotion = CHESS_PROMOTE_QUEEN;
@@ -501,7 +501,7 @@ void() ChessPerftCancel =
 	ChessPerftUndoRoot();
 	if (!ChessBotInvariantsRestored())
 		bprint("** CHESS PERFT ERROR: board state was not restored after cancel\n");
-	if (((current_turn != world) && (time_per_turn > MSG_BROADCAST)))
+	if (((current_turn != world) && (time_per_turn > 0)))
 		current_turn.turn_starttime = (current_turn.turn_starttime + (time - chess_perft_start_time));
 	action_flag = chess_perft_action_before;
 	chess_perft_running = FALSE;

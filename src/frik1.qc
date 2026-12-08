@@ -2,7 +2,7 @@
 
 void(void() thinkst) CheckRefire =
 {
-	if (((self.enemy.health > MSG_BROADCAST) && visible(self.enemy)))
+	if (((self.enemy.health > 0) && visible(self.enemy)))
 	{
 		self.think = thinkst;
 	}
@@ -28,7 +28,7 @@ void() army_firenail =
 	if (self.lefty)
 	{
 		A_FireSpikes(SECRET_1ST_DOWN, dir);
-		self.lefty = MSG_BROADCAST;
+		self.lefty = 0;
 	}
 	else
 	{

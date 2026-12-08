@@ -10,7 +10,7 @@ void(entity missile, float mspeed, float accuracy) LaunchMissile =
 	vec = (((self.enemy.origin + self.enemy.mins) + (self.enemy.size * 0.7)) - missile.origin);
 	fly = (vlen(vec) / mspeed);
 	move = self.enemy.velocity;
-	move_z = MSG_BROADCAST;
+	move_z = 0;
 	vec = (vec + (move * fly));
 	vec = normalize(vec);
 	vec = ((vec + ((accuracy * v_up) * (random() - 0.5))) + ((accuracy * v_right) * (random() - 0.5)));
@@ -78,7 +78,7 @@ float() WizardCheckAttack =
 			}
 			else
 			{
-				chance = MSG_BROADCAST;
+				chance = 0;
 			}
 		}
 	}
@@ -125,7 +125,7 @@ void() Wiz_FastFire =
 	local vector vec;
 	local vector dst;
 
-	if ((self.owner.health > MSG_BROADCAST))
+	if ((self.owner.health > 0))
 	{
 		self.owner.effects = (self.owner.effects | EF_MUZZLEFLASH);
 		makevectors(self.enemy.angles);

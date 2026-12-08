@@ -251,7 +251,7 @@ void() knight_runatk11 = [ 27, knight_run1 ]
 void() knight_atk1 = [ 42, knight_atk2 ]
 {
 	sound(self, CHAN_WEAPON, "knight/sword1.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() knight_atk2 = [ 44, knight_atk3 ]
@@ -266,7 +266,7 @@ void() knight_atk3 = [ 45, knight_atk4 ]
 
 void() knight_atk4 = [ 46, knight_atk5 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() knight_atk5 = [ 47, knight_atk6 ]
@@ -316,7 +316,7 @@ void() knight_pain3 = [ 30, knight_run1 ]
 
 void() knight_painb1 = [ 31, knight_painb2 ]
 {
-	ai_painforward(MSG_BROADCAST);
+	ai_painforward(0);
 };
 
 void() knight_painb2 = [ 32, knight_painb3 ]
@@ -359,7 +359,7 @@ void() knight_painb9 = [ 39, knight_painb10 ]
 
 void() knight_painb10 = [ 40, knight_painb11 ]
 {
-	ai_painforward(MSG_BROADCAST);
+	ai_painforward(0);
 };
 
 void() knight_painb11 = [ 41, knight_run1 ]
@@ -374,7 +374,7 @@ void(entity attacker, float damage) knight_pain =
 	{
 		return;
 	}
-	if ((self.health <= MSG_BROADCAST))
+	if ((self.health <= 0))
 	{
 		return;
 	}

@@ -34,8 +34,8 @@ float() ChessBotQuiescenceDepth =
 	local float depth;
 
 	depth = floor(cvar("botqdepth"));
-	if ((depth < MSG_BROADCAST))
-		depth = MSG_BROADCAST;
+	if ((depth < 0))
+		depth = 0;
 	if ((depth > 4))
 		depth = 4;
 	return (depth);
@@ -59,7 +59,7 @@ void(entity side) ChessBotBuildPositionKey =
 		while ((y <= 8))
 		{
 			piece = ChessOccupantAt(((x * 10) + y));
-			code = MSG_BROADCAST;
+			code = 0;
 			if ((piece != world))
 			{
 				code = ChessPieceType(piece);
@@ -79,7 +79,7 @@ void(entity side) ChessBotBuildPositionKey =
 	code = 1;
 	if (((side != world) && (side.chess_team == "black")))
 		code = 2;
-	en_passant_loc = MSG_BROADCAST;
+	en_passant_loc = 0;
 	if ((side != world))
 	{
 		mover = side.opponent;
@@ -97,7 +97,7 @@ void(entity side) ChessBotBuildPositionKey =
 
 void() ChessBotResetRepetition =
 {
-	chess_bot_repetition_count = MSG_BROADCAST;
+	chess_bot_repetition_count = 0;
 };
 
 void(entity side) ChessBotRecordPosition =
@@ -129,8 +129,8 @@ float(entity side) ChessBotGamePositionOccurrences =
 	local float count;
 
 	ChessBotBuildPositionKey(side);
-	count = MSG_BROADCAST;
-	i = MSG_BROADCAST;
+	count = 0;
+	i = 0;
 	while ((i < chess_bot_repetition_count))
 	{
 		if (((chess_bot_repetition_key1[i] == chess_bot_position_key1) && (chess_bot_repetition_key2[i] == chess_bot_position_key2)))
@@ -147,8 +147,8 @@ float(entity side, float ply) ChessBotSearchPositionRepeated =
 	local float row;
 
 	ChessBotBuildPositionKey(side);
-	count = MSG_BROADCAST;
-	i = MSG_BROADCAST;
+	count = 0;
+	i = 0;
 	while ((i < chess_bot_repetition_count))
 	{
 		if (((chess_bot_repetition_key1[i] == chess_bot_position_key1) && (chess_bot_repetition_key2[i] == chess_bot_position_key2)))
@@ -182,13 +182,13 @@ void() ChessBotPrepareEvaluation =
 	file_num = 1;
 	while ((file_num <= 8))
 	{
-		chess_bot_white_pawns[file_num] = MSG_BROADCAST;
-		chess_bot_black_pawns[file_num] = MSG_BROADCAST;
+		chess_bot_white_pawns[file_num] = 0;
+		chess_bot_black_pawns[file_num] = 0;
 		chess_bot_white_pawn_min[file_num] = 9;
-		chess_bot_black_pawn_max[file_num] = MSG_BROADCAST;
+		chess_bot_black_pawn_max[file_num] = 0;
 		file_num = (file_num + 1);
 	}
-	material = MSG_BROADCAST;
+	material = 0;
 	piece = find(world, chess_team, "white");
 	while ((piece != world))
 	{
@@ -240,7 +240,7 @@ float(entity pawn) ChessBotPawnStructureScore =
 	local float adjacent_pawn;
 	local float passed;
 
-	score = MSG_BROADCAST;
+	score = 0;
 	x = GetX(pawn.location);
 	y = GetY(pawn.location);
 	advance = (y - 2);
@@ -258,9 +258,9 @@ float(entity pawn) ChessBotPawnStructureScore =
 	{
 		if ((((file_num >= 1) && (file_num <= 8)) && (file_num != x)))
 		{
-			if (((pawn.chess_team == "white") && (chess_bot_white_pawns[file_num] > MSG_BROADCAST)))
+			if (((pawn.chess_team == "white") && (chess_bot_white_pawns[file_num] > 0)))
 				adjacent_pawn = TRUE;
-			if (((pawn.chess_team == "black") && (chess_bot_black_pawns[file_num] > MSG_BROADCAST)))
+			if (((pawn.chess_team == "black") && (chess_bot_black_pawns[file_num] > 0)))
 				adjacent_pawn = TRUE;
 		}
 		file_num = (file_num + 1);
@@ -296,15 +296,15 @@ float(entity rook) ChessBotRookFileScore =
 	x = GetX(rook.location);
 	if ((rook.chess_team == "white"))
 	{
-		own_pawn = (chess_bot_white_pawns[x] > MSG_BROADCAST);
-		any_pawn = ((chess_bot_white_pawns[x] + chess_bot_black_pawns[x]) > MSG_BROADCAST);
+		own_pawn = (chess_bot_white_pawns[x] > 0);
+		any_pawn = ((chess_bot_white_pawns[x] + chess_bot_black_pawns[x]) > 0);
 	}
 	else
 	{
-		own_pawn = (chess_bot_black_pawns[x] > MSG_BROADCAST);
-		any_pawn = ((chess_bot_white_pawns[x] + chess_bot_black_pawns[x]) > MSG_BROADCAST);
+		own_pawn = (chess_bot_black_pawns[x] > 0);
+		any_pawn = ((chess_bot_white_pawns[x] + chess_bot_black_pawns[x]) > 0);
 	}
-	score = MSG_BROADCAST;
+	score = 0;
 	if (!own_pawn)
 		score = (score + 8);
 	if (!any_pawn)
@@ -324,7 +324,7 @@ float(entity king, float center) ChessBotKingSafetyScore =
 	if ((king.chess_team == "black"))
 		direction = -1;
 	shield_rank = (GetY(king.location) + direction);
-	score = MSG_BROADCAST;
+	score = 0;
 	if (((shield_rank >= 1) && (shield_rank <= 8)))
 	{
 		file_num = (GetX(king.location) - 1);
@@ -363,7 +363,7 @@ float(entity piece) ChessBotPseudoMobility =
 	piece_type = ChessPieceType(piece);
 	candidate_count = ChessCandidateCount(piece);
 	candidate = 1;
-	mobility = MSG_BROADCAST;
+	mobility = 0;
 	while ((candidate <= candidate_count))
 	{
 		to_loc = ChessCandidateLocation(piece, candidate);
@@ -402,8 +402,8 @@ float(entity piece) ChessBotPositionalScore =
 	x = GetX(piece.location);
 	y = GetY(piece.location);
 	center = (7 - (fabs(4.5 - x) + fabs(4.5 - y)));
-	if ((center < MSG_BROADCAST))
-		center = MSG_BROADCAST;
+	if ((center < 0))
+		center = 0;
 	if ((piece_type == CHESS_PAWN))
 	{
 		if ((piece.chess_team == "white"))
@@ -447,9 +447,9 @@ float(entity side) ChessBotSideScore =
 	local float bishops;
 
 	if ((side == world))
-		return (MSG_BROADCAST);
-	score = MSG_BROADCAST;
-	bishops = MSG_BROADCAST;
+		return (0);
+	score = 0;
+	bishops = 0;
 	piece = find(world, chess_team, side.chess_team);
 	while ((piece != world))
 	{
@@ -469,7 +469,7 @@ float(entity side) ChessBotSideScore =
 float(entity side) ChessBotEvaluate =
 {
 	if (((side == world) || (side.opponent == world)))
-		return (MSG_BROADCAST);
+		return (0);
 	ChessBotPrepareEvaluation();
 	return (ChessBotSideScore(side) - ChessBotSideScore(side.opponent));
 };
@@ -506,7 +506,7 @@ float() ChessBotWorkLimit =
 	local float level;
 
 	configured = floor(cvar("botwork"));
-	if ((configured > MSG_BROADCAST))
+	if ((configured > 0))
 	{
 		if ((configured < 100))
 			configured = 100;
@@ -527,7 +527,7 @@ float() ChessBotBatchSize =
 	local float batch;
 
 	batch = floor(cvar("botbatch"));
-	if ((batch <= MSG_BROADCAST))
+	if ((batch <= 0))
 		batch = 4;
 	if ((batch < 1))
 		batch = 1;
@@ -560,7 +560,7 @@ float(entity side, entity piece, float to_loc) ChessBotHistoryIndex =
 	rank_num = GetY(to_loc);
 	if ((((((piece_type < CHESS_PAWN) || (piece_type > CHESS_KING)) || (file_num < 1)) || (file_num > 8)) || (rank_num < 1)) || (rank_num > 8))
 		return (-1);
-	side_offset = MSG_BROADCAST;
+	side_offset = 0;
 	if ((side.chess_team == "black"))
 		side_offset = 384;
 	piece_offset = ((piece_type - 1) * 64);
@@ -572,8 +572,8 @@ float(entity side, entity piece, float to_loc) ChessBotHistoryScore =
 	local float history_index;
 
 	history_index = ChessBotHistoryIndex(side, piece, to_loc);
-	if ((history_index < MSG_BROADCAST))
-		return (MSG_BROADCAST);
+	if ((history_index < 0))
+		return (0);
 	return (chess_bot_history[history_index]);
 };
 
@@ -581,24 +581,24 @@ void() ChessBotResetOrdering =
 {
 	local float i;
 
-	i = MSG_BROADCAST;
+	i = 0;
 	while ((i < 8))
 	{
-		chess_bot_killer1_from[i] = MSG_BROADCAST;
-		chess_bot_killer1_to[i] = MSG_BROADCAST;
-		chess_bot_killer1_promotion[i] = MSG_BROADCAST;
-		chess_bot_killer2_from[i] = MSG_BROADCAST;
-		chess_bot_killer2_to[i] = MSG_BROADCAST;
-		chess_bot_killer2_promotion[i] = MSG_BROADCAST;
-		chess_bot_previous_pv_from[i] = MSG_BROADCAST;
-		chess_bot_previous_pv_to[i] = MSG_BROADCAST;
-		chess_bot_previous_pv_promotion[i] = MSG_BROADCAST;
-		chess_bot_line_key1[i] = MSG_BROADCAST;
-		chess_bot_line_key2[i] = MSG_BROADCAST;
+		chess_bot_killer1_from[i] = 0;
+		chess_bot_killer1_to[i] = 0;
+		chess_bot_killer1_promotion[i] = 0;
+		chess_bot_killer2_from[i] = 0;
+		chess_bot_killer2_to[i] = 0;
+		chess_bot_killer2_promotion[i] = 0;
+		chess_bot_previous_pv_from[i] = 0;
+		chess_bot_previous_pv_to[i] = 0;
+		chess_bot_previous_pv_promotion[i] = 0;
+		chess_bot_line_key1[i] = 0;
+		chess_bot_line_key2[i] = 0;
 		i = (i + 1);
 	}
 	// Keep history across turns, but decay it so recent cutoffs dominate.
-	i = MSG_BROADCAST;
+	i = 0;
 	while ((i < 768))
 	{
 		chess_bot_history[i] = floor((chess_bot_history[i] * 0.5));
@@ -612,14 +612,14 @@ void(float ply) ChessBotClearPVRow =
 	local float i;
 
 	row = floor(ply);
-	if (((row < MSG_BROADCAST) || (row > 7)))
+	if (((row < 0) || (row > 7)))
 		return;
 	i = row;
 	while ((i < 8))
 	{
-		chess_bot_pv_from[((row * 8) + i)] = MSG_BROADCAST;
-		chess_bot_pv_to[((row * 8) + i)] = MSG_BROADCAST;
-		chess_bot_pv_promotion[((row * 8) + i)] = MSG_BROADCAST;
+		chess_bot_pv_from[((row * 8) + i)] = 0;
+		chess_bot_pv_to[((row * 8) + i)] = 0;
+		chess_bot_pv_promotion[((row * 8) + i)] = 0;
 		i = (i + 1);
 	}
 };
@@ -631,7 +631,7 @@ void(float ply, float from_loc, float to_loc, float promotion) ChessBotSetPV =
 	local float i;
 
 	row = floor(ply);
-	if (((row < MSG_BROADCAST) || (row > 7)))
+	if (((row < 0) || (row > 7)))
 		return;
 	chess_bot_pv_from[((row * 8) + row)] = from_loc;
 	chess_bot_pv_to[((row * 8) + row)] = to_loc;
@@ -654,7 +654,7 @@ void() ChessBotCommitPV =
 {
 	local float i;
 
-	i = MSG_BROADCAST;
+	i = 0;
 	while ((i < 8))
 	{
 		chess_bot_previous_pv_from[i] = chess_bot_pv_from[i];
@@ -669,7 +669,7 @@ float(float ply, float from_loc, float to_loc, float promotion) ChessBotIsPrevio
 	local float row;
 
 	row = floor(ply);
-	if (((row < MSG_BROADCAST) || (row > 7)))
+	if (((row < 0) || (row > 7)))
 		return (FALSE);
 	return ((((chess_bot_previous_pv_from[row] == from_loc) && (chess_bot_previous_pv_to[row] == to_loc)) && (chess_bot_previous_pv_promotion[row] == promotion)));
 };
@@ -679,7 +679,7 @@ float(float ply, float from_loc, float to_loc, float promotion) ChessBotIsKiller
 	local float row;
 
 	row = floor(ply);
-	if (((row < MSG_BROADCAST) || (row > 7)))
+	if (((row < 0) || (row > 7)))
 		return (FALSE);
 	if ((((chess_bot_killer1_from[row] == from_loc) && (chess_bot_killer1_to[row] == to_loc)) && (chess_bot_killer1_promotion[row] == promotion)))
 		return (TRUE);
@@ -695,7 +695,7 @@ void(entity side, entity piece, float to_loc, float promotion, float ply, float 
 
 	row = floor(ply);
 	from_loc = piece.location;
-	if (((row >= MSG_BROADCAST) && (row <= 7)))
+	if (((row >= 0) && (row <= 7)))
 	{
 		if (!(((chess_bot_killer1_from[row] == from_loc) && (chess_bot_killer1_to[row] == to_loc)) && (chess_bot_killer1_promotion[row] == promotion)))
 		{
@@ -708,7 +708,7 @@ void(entity side, entity piece, float to_loc, float promotion, float ply, float 
 		}
 	}
 	history_index = ChessBotHistoryIndex(side, piece, to_loc);
-	if ((history_index < MSG_BROADCAST))
+	if ((history_index < 0))
 		return;
 	bonus = ((depth * depth) * 4);
 	if ((bonus < 1))
@@ -740,7 +740,7 @@ float(entity piece, entity captured, float to_loc, float in_check) ChessBotMoveO
 	}
 	if (in_check)
 		return (5);
-	return (MSG_BROADCAST);
+	return (0);
 };
 
 float(entity side, entity piece, entity captured, float to_loc, float promotion, float ply) ChessBotSearchOrderClass =
@@ -750,11 +750,11 @@ float(entity side, entity piece, entity captured, float to_loc, float promotion,
 	if (ChessBotIsPreviousPVMove(ply, piece.location, to_loc, promotion))
 		return (1);
 	tactical_class = ChessBotMoveOrderClass(piece, captured, to_loc, FALSE);
-	if ((tactical_class > MSG_BROADCAST))
+	if ((tactical_class > 0))
 		return (tactical_class + 1);
 	if (ChessBotIsKillerMove(ply, piece.location, to_loc, promotion))
 		return (6);
-	if ((ChessBotHistoryScore(side, piece, to_loc) > MSG_BROADCAST))
+	if ((ChessBotHistoryScore(side, piece, to_loc) > 0))
 		return (7);
 	return (8);
 };
@@ -797,7 +797,7 @@ float(entity side, entity piece, float to_loc, float promotion, float depth, flo
 	}
 	captured = ChessCapturedForMove(piece, to_loc);
 	rook = ChessCastleRook(piece, to_loc);
-	rook_dest = MSG_BROADCAST;
+	rook_dest = 0;
 	if ((rook != world))
 		rook_dest = ChessCastleRookDest(piece, to_loc);
 	old_loc = piece.location;
@@ -806,16 +806,16 @@ float(entity side, entity piece, float to_loc, float promotion, float depth, flo
 	old_last_moved = side.last_moved;
 	old_last_from = side.last_move_from;
 	old_last_to = side.last_move_to;
-	captured_loc = MSG_BROADCAST;
-	captured_health = MSG_BROADCAST;
-	rook_loc = MSG_BROADCAST;
+	captured_loc = 0;
+	captured_health = 0;
+	rook_loc = 0;
 	rook_hasmoved = FALSE;
 	if ((captured != world))
 	{
 		captured_loc = captured.location;
 		captured_health = captured.health;
 		ChessSetOccupant(captured_loc, world);
-		captured.location = MSG_BROADCAST;
+		captured.location = 0;
 		captured.health = -10;
 	}
 	ChessSetOccupant(old_loc, world);
@@ -836,8 +836,8 @@ float(entity side, entity piece, float to_loc, float promotion, float depth, flo
 	side.last_moved = piece;
 	side.last_move_from = old_loc;
 	side.last_move_to = to_loc;
-	repetition_occurrences = MSG_BROADCAST;
-	if ((ply == MSG_BROADCAST))
+	repetition_occurrences = 0;
+	if ((ply == 0))
 		repetition_occurrences = ChessBotGamePositionOccurrences(side.opponent);
 	king = get_king(side);
 	legal = ((king != world) && !ChessSquareAttacked(king.location, side.opponent));
@@ -848,11 +848,11 @@ float(entity side, entity piece, float to_loc, float promotion, float depth, flo
 			chess_bot_abort = TRUE;
 		if (!chess_bot_abort)
 		{
-			if ((depth > MSG_BROADCAST))
+			if ((depth > 0))
 				score = -ChessBotSearch(side.opponent, (depth - 1), -beta, -alpha, (ply + 1));
 			else
-				score = -ChessBotQuiescence(side.opponent, -beta, -alpha, (ply + 1), ((MSG_BROADCAST - depth) - 1));
-			if (((repetition_occurrences > MSG_BROADCAST) && (fabs(score) < (CHESS_BOT_MATE - 1000))))
+				score = -ChessBotQuiescence(side.opponent, -beta, -alpha, (ply + 1), ((0 - depth) - 1));
+			if (((repetition_occurrences > 0) && (fabs(score) < (CHESS_BOT_MATE - 1000))))
 				score = (score - (repetition_occurrences * 30));
 		}
 	}
@@ -905,9 +905,9 @@ float(entity side, float alpha, float beta, float ply, float qdepth) ChessBotQui
 	local float any_move;
 
 	if (chess_bot_abort)
-		return (MSG_BROADCAST);
+		return (0);
 	if (ChessBotSearchPositionRepeated(side, ply))
-		return (MSG_BROADCAST);
+		return (0);
 	in_check = ChessInCheck(side);
 	best = -100000;
 	if (!in_check)
@@ -918,7 +918,7 @@ float(entity side, float alpha, float beta, float ply, float qdepth) ChessBotQui
 		if ((best > alpha))
 			alpha = best;
 	}
-	if ((qdepth <= MSG_BROADCAST))
+	if ((qdepth <= 0))
 	{
 		if (in_check)
 			return (ChessBotEvaluate(side));
@@ -951,7 +951,7 @@ float(entity side, float alpha, float beta, float ply, float qdepth) ChessBotQui
 						promotion = CHESS_PROMOTE_QUEEN;
 						while (((promotion <= max_promotion) && !chess_bot_abort))
 						{
-							score = ChessBotScoreMove(side, piece, to_loc, promotion, (MSG_BROADCAST - qdepth), alpha, beta, ply);
+							score = ChessBotScoreMove(side, piece, to_loc, promotion, (0 - qdepth), alpha, beta, ply);
 							if ((score != CHESS_BOT_INVALID))
 							{
 								any_move = TRUE;
@@ -975,7 +975,7 @@ float(entity side, float alpha, float beta, float ply, float qdepth) ChessBotQui
 		wanted_class = (wanted_class + 1);
 	}
 	if (chess_bot_abort)
-		return (MSG_BROADCAST);
+		return (0);
 	if ((in_check && !any_move))
 		return ((-CHESS_BOT_MATE) + ply);
 	return (best);
@@ -998,11 +998,11 @@ float(entity side, float depth, float alpha, float beta, float ply) ChessBotSear
 	local float any_move;
 
 	if (chess_bot_abort)
-		return (MSG_BROADCAST);
+		return (0);
 	if (ChessBotSearchPositionRepeated(side, ply))
-		return (MSG_BROADCAST);
+		return (0);
 	ChessBotClearPVRow(ply);
-	if ((depth <= MSG_BROADCAST))
+	if ((depth <= 0))
 		return (ChessBotQuiescence(side, alpha, beta, ply, ChessBotQuiescenceDepth()));
 	best = -100000;
 	any_move = FALSE;
@@ -1061,12 +1061,12 @@ float(entity side, float depth, float alpha, float beta, float ply) ChessBotSear
 		pass_num = (pass_num + 1);
 	}
 	if (chess_bot_abort)
-		return (MSG_BROADCAST);
+		return (0);
 	if (!any_move)
 	{
 		if (ChessInCheck(side))
 			return ((-CHESS_BOT_MATE) + ply);
-		return (MSG_BROADCAST);
+		return (0);
 	}
 	return (best);
 };
@@ -1161,13 +1161,13 @@ void() ChessBotResetIteration =
 	chess_bot_root_piece = ChessBotNextRootPiece(chess_bot_side, world);
 	chess_bot_root_candidate = 1;
 	chess_bot_root_promotion = CHESS_PROMOTE_QUEEN;
-	chess_bot_root_legal = MSG_BROADCAST;
+	chess_bot_root_legal = 0;
 	chess_bot_root_pass = 1;
 	if ((chess_bot_completed_piece != world))
-		chess_bot_root_pass = MSG_BROADCAST;
+		chess_bot_root_pass = 0;
 	chess_bot_root_alpha = -100000;
 	chess_bot_best_piece = world;
-	chess_bot_best_dest = MSG_BROADCAST;
+	chess_bot_best_dest = 0;
 	chess_bot_best_promotion = CHESS_PROMOTE_QUEEN;
 	chess_bot_best_score = -100000;
 };
@@ -1176,16 +1176,16 @@ void() ChessBotStartSearch =
 {
 	ChessRebuildOccupancy();
 	ChessBotResetOrdering();
-	ChessBotClearPVRow(MSG_BROADCAST);
+	ChessBotClearPVRow(0);
 	chess_bot_side = current_turn;
 	chess_bot_target_depth = ChessBotTargetDepth();
 	chess_bot_iteration_depth = 1;
-	chess_bot_completed_depth = MSG_BROADCAST;
+	chess_bot_completed_depth = 0;
 	chess_bot_completed_piece = world;
-	chess_bot_completed_dest = MSG_BROADCAST;
+	chess_bot_completed_dest = 0;
 	chess_bot_completed_promotion = CHESS_PROMOTE_QUEEN;
 	chess_bot_completed_score = -100000;
-	chess_bot_nodes = MSG_BROADCAST;
+	chess_bot_nodes = 0;
 	chess_bot_work_limit = ChessBotWorkLimit();
 	chess_bot_abort = FALSE;
 	chess_bot_searching = TRUE;
@@ -1201,7 +1201,7 @@ void(string reason) ChessBotFailSafe =
 	chess_bot_searching = FALSE;
 	chess_bot_abort = FALSE;
 	current_selected = world;
-	current_dest_int = MSG_BROADCAST;
+	current_dest_int = 0;
 	ignore_canmove = world;
 	en_passant_flag = FALSE;
 	king_castle_move_flag = FALSE;
@@ -1239,15 +1239,15 @@ float() ChessBotProcessRootCandidate =
 	local float tactical;
 	local float order_class;
 
-	if ((chess_bot_root_pass == MSG_BROADCAST))
+	if ((chess_bot_root_pass == 0))
 	{
 		chess_bot_root_piece = chess_bot_completed_piece;
 		to_loc = chess_bot_completed_dest;
 		chess_bot_root_promotion = chess_bot_completed_promotion;
 		chess_bot_root_pass = 1;
-		chess_bot_work = MSG_BROADCAST;
+		chess_bot_work = 0;
 		chess_bot_abort = FALSE;
-		score = ChessBotScoreMove(chess_bot_side, chess_bot_root_piece, to_loc, chess_bot_root_promotion, chess_bot_iteration_depth, chess_bot_root_alpha, 100000, MSG_BROADCAST);
+		score = ChessBotScoreMove(chess_bot_side, chess_bot_root_piece, to_loc, chess_bot_root_promotion, chess_bot_iteration_depth, chess_bot_root_alpha, 100000, 0);
 		if (chess_bot_abort)
 			return (-1);
 		if ((score != CHESS_BOT_INVALID))
@@ -1258,7 +1258,7 @@ float() ChessBotProcessRootCandidate =
 			chess_bot_best_dest = to_loc;
 			chess_bot_best_promotion = chess_bot_root_promotion;
 			chess_bot_best_score = score;
-			ChessBotSetPV(MSG_BROADCAST, chess_bot_root_piece.location, to_loc, chess_bot_root_promotion);
+			ChessBotSetPV(0, chess_bot_root_piece.location, to_loc, chess_bot_root_promotion);
 		}
 		chess_bot_root_piece = ChessBotNextRootPiece(chess_bot_side, world);
 		chess_bot_root_candidate = 1;
@@ -1276,7 +1276,7 @@ float() ChessBotProcessRootCandidate =
 			chess_bot_root_promotion = CHESS_PROMOTE_QUEEN;
 			return (TRUE);
 		}
-		return (MSG_BROADCAST);
+		return (0);
 	}
 	candidate_count = ChessCandidateCount(chess_bot_root_piece);
 	if ((chess_bot_root_candidate > candidate_count))
@@ -1292,7 +1292,7 @@ float() ChessBotProcessRootCandidate =
 				chess_bot_root_piece = ChessBotNextRootPiece(chess_bot_side, world);
 				return (TRUE);
 			}
-			return (MSG_BROADCAST);
+			return (0);
 		}
 		return (TRUE);
 	}
@@ -1304,7 +1304,7 @@ float() ChessBotProcessRootCandidate =
 	tactical = ((captured != world) || ChessWouldPromote(chess_bot_root_piece, to_loc));
 	if (tactical)
 		order_class = ChessBotMoveOrderClass(chess_bot_root_piece, captured, to_loc, FALSE);
-	else if ((ChessBotHistoryScore(chess_bot_side, chess_bot_root_piece, to_loc) > MSG_BROADCAST))
+	else if ((ChessBotHistoryScore(chess_bot_side, chess_bot_root_piece, to_loc) > 0))
 		order_class = 5;
 	else
 		order_class = 6;
@@ -1319,9 +1319,9 @@ float() ChessBotProcessRootCandidate =
 		ChessBotAdvanceRoot(max_promotion, to_loc);
 		return (TRUE);
 	}
-	chess_bot_work = MSG_BROADCAST;
+	chess_bot_work = 0;
 	chess_bot_abort = FALSE;
-	score = ChessBotScoreMove(chess_bot_side, chess_bot_root_piece, to_loc, chess_bot_root_promotion, chess_bot_iteration_depth, chess_bot_root_alpha, 100000, MSG_BROADCAST);
+	score = ChessBotScoreMove(chess_bot_side, chess_bot_root_piece, to_loc, chess_bot_root_promotion, chess_bot_iteration_depth, chess_bot_root_alpha, 100000, 0);
 	if (chess_bot_abort)
 		return (-1);
 	if ((score != CHESS_BOT_INVALID))
@@ -1341,7 +1341,7 @@ float() ChessBotProcessRootCandidate =
 			chess_bot_best_dest = to_loc;
 			chess_bot_best_promotion = chess_bot_root_promotion;
 			chess_bot_best_score = score;
-			ChessBotSetPV(MSG_BROADCAST, chess_bot_root_piece.location, to_loc, chess_bot_root_promotion);
+			ChessBotSetPV(0, chess_bot_root_piece.location, to_loc, chess_bot_root_promotion);
 		}
 	}
 	ChessBotAdvanceRoot(max_promotion, to_loc);
@@ -1374,14 +1374,14 @@ float() ChessBotSelectFallbackMove =
 	saved_work = chess_bot_work;
 	saved_work_limit = chess_bot_work_limit;
 	chess_bot_best_piece = world;
-	chess_bot_best_dest = MSG_BROADCAST;
+	chess_bot_best_dest = 0;
 	chess_bot_best_promotion = CHESS_PROMOTE_QUEEN;
 	chess_bot_best_score = -100000;
-	chess_bot_root_legal = MSG_BROADCAST;
-	chess_bot_work = MSG_BROADCAST;
+	chess_bot_root_legal = 0;
+	chess_bot_work = 0;
 	chess_bot_work_limit = CHESS_BOT_FALLBACK_WORK_LIMIT;
 	chess_bot_abort = FALSE;
-	ChessBotClearPVRow(MSG_BROADCAST);
+	ChessBotClearPVRow(0);
 	piece = find(world, chess_team, chess_bot_side.chess_team);
 	while ((piece != world))
 	{
@@ -1400,7 +1400,7 @@ float() ChessBotSelectFallbackMove =
 				{
 					if (ChessMoveIsLegal(piece, to_loc, promotion))
 					{
-						score = ChessBotScoreMove(chess_bot_side, piece, to_loc, promotion, MSG_BROADCAST, -100000, 100000, MSG_BROADCAST);
+						score = ChessBotScoreMove(chess_bot_side, piece, to_loc, promotion, 0, -100000, 100000, 0);
 						chess_bot_abort = FALSE;
 						if ((score != CHESS_BOT_INVALID))
 						{
@@ -1416,7 +1416,7 @@ float() ChessBotSelectFallbackMove =
 								chess_bot_best_dest = to_loc;
 								chess_bot_best_promotion = promotion;
 								chess_bot_best_score = score;
-								ChessBotSetPV(MSG_BROADCAST, piece.location, to_loc, promotion);
+								ChessBotSetPV(0, piece.location, to_loc, promotion);
 							}
 						}
 					}
@@ -1434,7 +1434,7 @@ float() ChessBotSelectFallbackMove =
 	chess_bot_abort = FALSE;
 	if ((chess_bot_best_piece == world))
 		return (FALSE);
-	ChessBotAcceptBestMove(MSG_BROADCAST);
+	ChessBotAcceptBestMove(0);
 	return (TRUE);
 };
 
@@ -1580,7 +1580,7 @@ void() ChessBotThink =
 	batch = ChessBotBatchSize();
 	if ((chess_bot_iteration_depth > 1))
 		batch = 2;
-	processed = MSG_BROADCAST;
+	processed = 0;
 	status = TRUE;
 	while (((processed < batch) && (status == TRUE)))
 	{
@@ -1602,7 +1602,7 @@ void() ChessBotThink =
 		if ((chess_bot_completed_piece == world))
 		{
 			if ((chess_bot_best_piece != world))
-				ChessBotAcceptBestMove(MSG_BROADCAST);
+				ChessBotAcceptBestMove(0);
 			else if (!ChessBotSelectFallbackMove())
 			{
 				ChessBotFinishSearch();
@@ -1620,7 +1620,7 @@ void() ChessBotThink =
 		remove(self);
 		return;
 	}
-	if ((status == MSG_BROADCAST))
+	if ((status == 0))
 	{
 		if (cvar("botdebug"))
 		{

@@ -5,10 +5,10 @@ void() bubble_bob;
 
 void() player_stand1 = [ 17, player_stand1 ]
 {
-	self.weaponframe = MSG_BROADCAST;
+	self.weaponframe = 0;
 	if ((self.velocity_x || self.velocity_y))
 	{
-		self.walkframe = MSG_BROADCAST;
+		self.walkframe = 0;
 		player_run();
 		return;
 	}
@@ -16,7 +16,7 @@ void() player_stand1 = [ 17, player_stand1 ]
 	{
 		if ((self.walkframe >= 12))
 		{
-			self.walkframe = MSG_BROADCAST;
+			self.walkframe = 0;
 		}
 		self.frame = (17 + self.walkframe);
 	}
@@ -24,7 +24,7 @@ void() player_stand1 = [ 17, player_stand1 ]
 	{
 		if ((self.walkframe >= TE_LIGHTNING1))
 		{
-			self.walkframe = MSG_BROADCAST;
+			self.walkframe = 0;
 		}
 		self.frame = (12 + self.walkframe);
 	}
@@ -33,10 +33,10 @@ void() player_stand1 = [ 17, player_stand1 ]
 
 void() player_run = [ 6, player_run ]
 {
-	self.weaponframe = MSG_BROADCAST;
+	self.weaponframe = 0;
 	if ((!self.velocity_x && !self.velocity_y))
 	{
-		self.walkframe = MSG_BROADCAST;
+		self.walkframe = 0;
 		player_stand1();
 		return;
 	}
@@ -44,15 +44,15 @@ void() player_run = [ 6, player_run ]
 	{
 		if ((self.walkframe == TE_LIGHTNING2))
 		{
-			self.walkframe = MSG_BROADCAST;
+			self.walkframe = 0;
 		}
-		self.frame = (MSG_BROADCAST + self.walkframe);
+		self.frame = (0 + self.walkframe);
 	}
 	else
 	{
 		if ((self.walkframe == TE_LIGHTNING2))
 		{
-			self.walkframe = MSG_BROADCAST;
+			self.walkframe = 0;
 		}
 		self.frame = (self.frame + self.walkframe);
 	}
@@ -277,7 +277,7 @@ void() PainSound =
 {
 	local float rs;
 
-	if ((self.health < MSG_BROADCAST))
+	if ((self.health < 0))
 	{
 		return;
 	}
@@ -325,13 +325,13 @@ void() PainSound =
 	}
 	if ((self.pain_finished > time))
 	{
-		self.axhitme = MSG_BROADCAST;
+		self.axhitme = 0;
 		return;
 	}
 	self.pain_finished = (time + 0.5);
 	if ((self.axhitme == 1))
 	{
-		self.axhitme = MSG_BROADCAST;
+		self.axhitme = 0;
 		sound(self, CHAN_VOICE, "player/axhit1.wav", 1, ATTN_NORM);
 		return;
 	}
@@ -380,7 +380,7 @@ void() PainSound =
 void() player_pain1 = [ 35, player_pain2 ]
 {
 	PainSound();
-	self.weaponframe = MSG_BROADCAST;
+	self.weaponframe = 0;
 };
 
 void() player_pain2 = [ 36, player_pain3 ]
@@ -406,7 +406,7 @@ void() player_pain6 = [ 40, player_run ]
 void() player_axpain1 = [ 29, player_axpain2 ]
 {
 	PainSound();
-	self.weaponframe = MSG_BROADCAST;
+	self.weaponframe = 0;
 };
 
 void() player_axpain2 = [ 30, player_axpain3 ]
@@ -472,8 +472,8 @@ void() DeathBubblesSpawn =
 	bubble.nextthink = (time + 0.5);
 	bubble.think = bubble_bob;
 	bubble.classname = "bubble";
-	bubble.frame = MSG_BROADCAST;
-	bubble.cnt = MSG_BROADCAST;
+	bubble.frame = 0;
+	bubble.cnt = 0;
 	setsize(bubble, '-8 -8 -8', '8 8 8');
 	self.nextthink = (time + 0.1);
 	self.think = DeathBubblesSpawn;
@@ -494,7 +494,7 @@ void(float num_bubbles) DeathBubbles =
 	bubble_spawner.solid = SOLID_NOT;
 	bubble_spawner.nextthink = (time + 0.1);
 	bubble_spawner.think = DeathBubblesSpawn;
-	bubble_spawner.air_finished = MSG_BROADCAST;
+	bubble_spawner.air_finished = 0;
 	bubble_spawner.owner = self;
 	bubble_spawner.bubble_count = num_bubbles;
 	return;
@@ -583,14 +583,14 @@ void(string gibname, float dm) ThrowGib =
 	new.think = SUB_Remove;
 	new.ltime = time;
 	new.nextthink = ((time + 10) + (random() * 10));
-	new.frame = MSG_BROADCAST;
-	new.flags = MSG_BROADCAST;
+	new.frame = 0;
+	new.flags = 0;
 };
 
 void(string gibname, float dm) ThrowHead =
 {
 	setmodel(self, gibname);
-	self.frame = MSG_BROADCAST;
+	self.frame = 0;
 	self.think = SUB_Remove;
 	self.nextthink = CONTENT_EMPTY;
 	self.movetype = MOVETYPE_BOUNCE;
@@ -636,10 +636,10 @@ void() PlayerDie =
 	local float i;
 
 	self.items = (self.items - (self.items & IT_INVISIBILITY));
-	self.invisible_finished = MSG_BROADCAST;
-	self.invincible_finished = MSG_BROADCAST;
-	self.super_damage_finished = MSG_BROADCAST;
-	self.radsuit_finished = MSG_BROADCAST;
+	self.invisible_finished = 0;
+	self.invincible_finished = 0;
+	self.super_damage_finished = 0;
+	self.radsuit_finished = 0;
 	self.modelindex = modelindex_player;
 	self.weaponmodel = "";
 	self.view_ofs = '0 0 -8';
@@ -657,8 +657,8 @@ void() PlayerDie =
 		return;
 	}
 	DeathSound();
-	self.angles_x = MSG_BROADCAST;
-	self.angles_z = MSG_BROADCAST;
+	self.angles_x = 0;
+	self.angles_z = 0;
 	if ((self.weapon == IT_AXE))
 	{
 		player_die_ax1();

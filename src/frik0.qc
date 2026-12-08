@@ -31,7 +31,7 @@ float(float v) anglemod =
 	{
 		v = (v - 360);
 	}
-	while ((v < MSG_BROADCAST))
+	while ((v < 0))
 	{
 		v = (v + 360);
 	}
@@ -230,7 +230,7 @@ void() SightSound =
 													}
 													else
 													{
-														if ((rsnd == MSG_BROADCAST))
+														if ((rsnd == 0))
 														{
 															sound(self, CHAN_VOICE, "enforcer/sight3.wav", LASERTARG_ON, ATTN_NORM);
 														}
@@ -387,11 +387,11 @@ void(float dist) ai_walk =
 	}
 	v1 = self.origin;
 	v2 = self.goalentity.origin;
-	v1_z = MSG_BROADCAST;
-	v2_z = MSG_BROADCAST;
+	v1_z = 0;
+	v2_z = 0;
 	ftemp = vlen((v1 - v2));
 	move_vec = (self.goalentity.origin - self.origin);
-	move_vec_z = MSG_BROADCAST;
+	move_vec_z = 0;
 	move_vec = (normalize(move_vec) * dist);
 	if (((dist >= ftemp) || (ftemp <= CF_HAS_MOVED)))
 	{
@@ -446,7 +446,7 @@ void(float dist) ai_walk =
 				spawn_tfog(castle_to_move.origin);
 				sound(castle_to_move, CHAN_AUTO, "misc/r_tele4.wav", LASERTARG_ON, ATTN_NORM);
 			}
-			king_castle_move_flag = MSG_BROADCAST;
+			king_castle_move_flag = 0;
 			if (!Queening)
 			{
 				if (game_checkers)
@@ -504,19 +504,19 @@ void(vector dest3) ChooseTurn =
 
 	dir = (self.origin - dest3);
 	newdir_x = trace_plane_normal_y;
-	newdir_y = (MSG_BROADCAST - trace_plane_normal_x);
-	newdir_z = MSG_BROADCAST;
-	if (((dir * newdir) > MSG_BROADCAST))
+	newdir_y = (0 - trace_plane_normal_x);
+	newdir_z = 0;
+	if (((dir * newdir) > 0))
 	{
-		dir_x = (MSG_BROADCAST - trace_plane_normal_y);
+		dir_x = (0 - trace_plane_normal_y);
 		dir_y = trace_plane_normal_x;
 	}
 	else
 	{
 		dir_x = trace_plane_normal_y;
-		dir_y = (MSG_BROADCAST - trace_plane_normal_x);
+		dir_y = (0 - trace_plane_normal_x);
 	}
-	dir_z = MSG_BROADCAST;
+	dir_z = 0;
 	self.ideal_yaw = vectoyaw(dir);
 };
 
@@ -635,10 +635,10 @@ void(float dist) ai_run =
 		self.enemy = world;
 		self.th_stand();
 	}
-	if ((self.enemy.health <= MSG_BROADCAST))
+	if ((self.enemy.health <= 0))
 	{
 		self.enemy = world;
-		if ((self.oldenemy.health > MSG_BROADCAST))
+		if ((self.oldenemy.health > 0))
 		{
 			self.enemy = self.oldenemy;
 			HuntTarget();
@@ -699,7 +699,7 @@ void(float dist) ai_run =
 	else
 	{
 		goal_vec = (self.goalentity.origin - self.origin);
-		goal_vec_z = MSG_BROADCAST;
+		goal_vec_z = 0;
 		if ((vlen(goal_vec) > CF_TIME_NOTIFY))
 		{
 			goal_vec = normalize(goal_vec);

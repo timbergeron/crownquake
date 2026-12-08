@@ -267,7 +267,7 @@ void() trap_spikeshooter =
 void() trap_shooter =
 {
 	trap_spikeshooter();
-	if ((self.wait == MSG_BROADCAST))
+	if ((self.wait == 0))
 	{
 		self.wait = 1;
 	}
@@ -303,8 +303,8 @@ void() make_bubbles =
 	bubble.think = bubble_bob;
 	bubble.touch = bubble_remove;
 	bubble.classname = "bubble";
-	bubble.frame = MSG_BROADCAST;
-	bubble.cnt = MSG_BROADCAST;
+	bubble.frame = 0;
+	bubble.cnt = 0;
 	setsize(bubble, '-8 -8 -8', '8 8 8');
 	self.nextthink = ((time + random()) + 0.5);
 	self.think = make_bubbles;

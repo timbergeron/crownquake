@@ -113,7 +113,7 @@ void() zombie_cruc6 = [ 197, zombie_cruc1 ]
 
 void() zombie_walk1 = [ 15, zombie_walk2 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() zombie_walk2 = [ 16, zombie_walk3 ]
@@ -138,27 +138,27 @@ void() zombie_walk5 = [ 19, zombie_walk6 ]
 
 void() zombie_walk6 = [ 20, zombie_walk7 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() zombie_walk7 = [ 21, zombie_walk8 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() zombie_walk8 = [ 22, zombie_walk9 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() zombie_walk9 = [ 23, zombie_walk10 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() zombie_walk10 = [ 24, zombie_walk11 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() zombie_walk11 = [ 25, zombie_walk12 ]
@@ -178,32 +178,32 @@ void() zombie_walk13 = [ 27, zombie_walk14 ]
 
 void() zombie_walk14 = [ 28, zombie_walk15 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() zombie_walk15 = [ 29, zombie_walk16 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() zombie_walk16 = [ 30, zombie_walk17 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() zombie_walk17 = [ 31, zombie_walk18 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() zombie_walk18 = [ 32, zombie_walk19 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 };
 
 void() zombie_walk19 = [ 33, zombie_walk1 ]
 {
-	ai_walk(MSG_BROADCAST);
+	ai_walk(0);
 	if ((random() < 0.2))
 	{
 		sound(self, CHAN_VOICE, "zombie/z_idle.wav", SPAWNFLAG_SUPERSPIKE, ATTN_IDLE);
@@ -213,7 +213,7 @@ void() zombie_walk19 = [ 33, zombie_walk1 ]
 void() zombie_run1 = [ 34, zombie_run2 ]
 {
 	ai_run(SPAWNFLAG_SUPERSPIKE);
-	self.inpain = MSG_BROADCAST;
+	self.inpain = 0;
 };
 
 void() zombie_run2 = [ 35, zombie_run3 ]
@@ -223,7 +223,7 @@ void() zombie_run2 = [ 35, zombie_run3 ]
 
 void() zombie_run3 = [ 36, zombie_run4 ]
 {
-	ai_run(MSG_BROADCAST);
+	ai_run(0);
 };
 
 void() zombie_run4 = [ 37, zombie_run5 ]
@@ -258,17 +258,17 @@ void() zombie_run9 = [ 42, zombie_run10 ]
 
 void() zombie_run10 = [ 43, zombie_run11 ]
 {
-	ai_run(MSG_BROADCAST);
+	ai_run(0);
 };
 
 void() zombie_run11 = [ 44, zombie_run12 ]
 {
-	ai_run(MSG_BROADCAST);
+	ai_run(0);
 };
 
 void() zombie_run12 = [ 45, zombie_run13 ]
 {
-	ai_run(MSG_BROADCAST);
+	ai_run(0);
 };
 
 void() zombie_run13 = [ 46, zombie_run14 ]
@@ -942,7 +942,7 @@ void() zombie_paine12 = [ 173, zombie_paine13 ]
 	self.health = 60;
 	sound(self, CHAN_VOICE, "zombie/z_idle.wav", SPAWN_CRUCIFIED, ATTN_IDLE);
 	self.solid = SOLID_SLIDEBOX;
-	if (!walkmove(MSG_BROADCAST, MSG_BROADCAST))
+	if (!walkmove(0, 0))
 	{
 		self.think = zombie_paine11;
 		self.solid = SOLID_NOT;

@@ -32,12 +32,12 @@ float undo_vote_time;           // time() the request was made
 void() UndoClearVote =
 {
 	undo_vote_by = world;
-	undo_vote_time = MSG_BROADCAST;
+	undo_vote_time = 0;
 };
 
 void() UndoResetStack =
 {
-	undo_count = MSG_BROADCAST;
+	undo_count = 0;
 	UndoClearVote();
 };
 
@@ -46,7 +46,7 @@ float(entity piece) UndoPieceLive =
 {
 	if ((piece == world))
 		return (FALSE);
-	if ((piece.health <= MSG_BROADCAST))
+	if ((piece.health <= 0))
 		return (FALSE);
 	if (!(piece.flags & FL_MONSTER))
 		return (FALSE);
@@ -97,10 +97,10 @@ void(float base) UndoEncodeBoard =
 	local float idx;
 	local float i;
 
-	i = MSG_BROADCAST;
+	i = 0;
 	while ((i < 64))
 	{
-		undo_board[(base + i)] = MSG_BROADCAST;
+		undo_board[(base + i)] = 0;
 		i = (i + 1);
 	}
 	piece = find(world, chess_team, "white");
@@ -129,7 +129,7 @@ void(float base) UndoEncodeBoard =
 			else
 				piece_type = ChessPieceType(piece);
 			mag = ((piece_type + (10 * piece.hasmoved)) + (20 * piece.isking));
-			undo_board[(base + idx)] = (MSG_BROADCAST - mag);
+			undo_board[(base + idx)] = (0 - mag);
 		}
 		piece = find(piece, chess_team, "black");
 	}
@@ -140,10 +140,10 @@ void() UndoShiftDown =
 	local float s;
 	local float i;
 
-	s = MSG_BROADCAST;
+	s = 0;
 	while ((s < (UNDO_MAX - 1)))
 	{
-		i = MSG_BROADCAST;
+		i = 0;
 		while ((i < 64))
 		{
 			undo_board[((s * 64) + i)] = undo_board[(((s + 1) * 64) + i)];
@@ -193,11 +193,11 @@ void() UndoPushSnapshot =
 	if ((wside != world))
 		undo_wfrags[slot] = wside.frags;
 	else
-		undo_wfrags[slot] = MSG_BROADCAST;
+		undo_wfrags[slot] = 0;
 	if ((bside != world))
 		undo_bfrags[slot] = bside.frags;
 	else
-		undo_bfrags[slot] = MSG_BROADCAST;
+		undo_bfrags[slot] = 0;
 	// The side that just moved is current_turn's opponent; its last move is
 	// what grants en-passant rights to the side now on move.
 	mover = current_turn.opponent;
@@ -208,8 +208,8 @@ void() UndoPushSnapshot =
 	}
 	else
 	{
-		undo_epfrom[slot] = MSG_BROADCAST;
-		undo_epto[slot] = MSG_BROADCAST;
+		undo_epfrom[slot] = 0;
+		undo_epto[slot] = 0;
 	}
 	if ((undo_count < UNDO_MAX))
 		undo_count = (undo_count + 1);
@@ -225,7 +225,7 @@ float() UndoModeAllowed =
 		return (FALSE);
 	if ((current_turn.opponent == world))
 		return (FALSE);
-	bots = MSG_BROADCAST;
+	bots = 0;
 	if (current_turn.is_bot)
 		bots = (bots + 1);
 	if (current_turn.opponent.is_bot)
@@ -243,7 +243,7 @@ float() UndoTargetSlot =
 		return (0 - 1);
 	target = (undo_count - 2);
 	side_ent = UndoPlayerForSide(undo_side[target]);
-	while (((target > MSG_BROADCAST) && ((side_ent != world) && side_ent.is_bot)))
+	while (((target > 0) && ((side_ent != world) && side_ent.is_bot)))
 	{
 		target = (target - 1);
 		side_ent = UndoPlayerForSide(undo_side[target]);
@@ -258,7 +258,7 @@ float() UndoAvailable =
 {
 	if (!UndoModeAllowed())
 		return (FALSE);
-	return ((UndoTargetSlot() >= MSG_BROADCAST));
+	return ((UndoTargetSlot() >= 0));
 };
 
 void(float slot) UndoRestore =
@@ -295,10 +295,10 @@ void(float slot) UndoRestore =
 		{
 			idx = (((x - 1) * 8) + (y - 1));
 			code = undo_board[(base + idx)];
-			if ((code != MSG_BROADCAST))
+			if ((code != 0))
 			{
 				loc = ((x * 10) + y);
-				if ((code > MSG_BROADCAST))
+				if ((code > 0))
 					team = "white";
 				else
 					team = "black";
@@ -355,12 +355,12 @@ void(float slot) UndoRestore =
 	else
 		ralcheckmate = FALSE;
 	action_flag = FALSE;
-	Queening = MSG_BROADCAST;
+	Queening = 0;
 	QueenEnt = world;
 	QueenTo = "";
 	current_enemy = world;
 	current_selected = world;
-	current_dest_int = MSG_BROADCAST;
+	current_dest_int = 0;
 
 	wside = UndoSideEntity("white");
 	bside = UndoSideEntity("black");
@@ -387,22 +387,22 @@ void(float slot) UndoRestore =
 	if ((wside != world))
 	{
 		wside.last_moved = world;
-		wside.last_move_from = MSG_BROADCAST;
-		wside.last_move_to = MSG_BROADCAST;
+		wside.last_move_from = 0;
+		wside.last_move_to = 0;
 	}
 	if ((bside != world))
 	{
 		bside.last_moved = world;
-		bside.last_move_from = MSG_BROADCAST;
-		bside.last_move_to = MSG_BROADCAST;
+		bside.last_move_from = 0;
+		bside.last_move_to = 0;
 	}
 	LastMoved = world;
-	LastMovedLocation = MSG_BROADCAST;
+	LastMovedLocation = 0;
 	if ((opp != world))
 	{
 		opp.last_move_from = undo_epfrom[slot];
 		opp.last_move_to = undo_epto[slot];
-		if ((undo_epto[slot] != MSG_BROADCAST))
+		if ((undo_epto[slot] != 0))
 		{
 			opp.last_moved = EntityAtLoc(undo_epto[slot]);
 			LastMoved = opp.last_moved;
@@ -440,7 +440,7 @@ void() UndoExecute =
 	local float target;
 
 	target = UndoTargetSlot();
-	if ((target < MSG_BROADCAST))
+	if ((target < 0))
 		return;
 	ChessPerftCancel();
 	CheckersCancelBotSearch();

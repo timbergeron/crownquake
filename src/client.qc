@@ -13,7 +13,7 @@ void() info_intermission =
 
 void() SetChangeParms =
 {
-	if ((self.health <= MSG_BROADCAST))
+	if ((self.health <= 0))
 	{
 		SetNewParms();
 		return;
@@ -49,13 +49,13 @@ void() SetNewParms =
 {
 	parm1 = (IT_SHOTGUN | IT_AXE);
 	parm2 = 100;
-	parm3 = MSG_BROADCAST;
+	parm3 = 0;
 	parm4 = 25;
-	parm5 = MSG_BROADCAST;
-	parm6 = MSG_BROADCAST;
-	parm7 = MSG_BROADCAST;
+	parm5 = 0;
+	parm6 = 0;
+	parm7 = 0;
 	parm8 = 1;
-	parm9 = MSG_BROADCAST;
+	parm9 = 0;
 };
 
 void() DecodeLevelParms =
@@ -249,7 +249,7 @@ void() execute_changelevel =
 		other.takedamage = DAMAGE_NO;
 		other.solid = SOLID_NOT;
 		other.movetype = MOVETYPE_NONE;
-		other.modelindex = MSG_BROADCAST;
+		other.modelindex = 0;
 		setorigin(other, pos.origin);
 		other = find(other, classname, "player");
 	}
@@ -273,7 +273,7 @@ void() changelevel_touch =
 	bprint(" exited the level\n");
 	nextmap = self.map;
 	SUB_UseTargets();
-	if (((self.spawnflags & 1) && (deathmatch == MSG_BROADCAST)))
+	if (((self.spawnflags & 1) && (deathmatch == 0)))
 	{
 		GotoNextMap();
 		return;
@@ -373,24 +373,24 @@ void() PutClientInServer =
 	self.takedamage = DAMAGE_NO;
 	self.solid = SOLID_NOT;
 	self.movetype = MOVETYPE_FLY;
-	self.show_hostile = MSG_BROADCAST;
+	self.show_hostile = 0;
 	self.max_health = 100;
 	self.flags = (((FL_CLIENT | FL_SWIM) | FL_FLY) | FL_GODMODE);
 	self.air_finished = (time + 12);
 	self.dmg = WEAPON_ROCKET;
-	self.super_damage_finished = MSG_BROADCAST;
-	self.radsuit_finished = MSG_BROADCAST;
-	self.invisible_finished = MSG_BROADCAST;
-	self.invincible_finished = MSG_BROADCAST;
-	self.effects = MSG_BROADCAST;
-	self.invincible_time = MSG_BROADCAST;
+	self.super_damage_finished = 0;
+	self.radsuit_finished = 0;
+	self.invisible_finished = 0;
+	self.invincible_finished = 0;
+	self.effects = 0;
+	self.invincible_time = 0;
 	DecodeLevelParms();
 	W_SetCurrentAmmo();
 	self.attack_finished = time;
 	self.th_pain = player_pain;
 	self.th_die = PlayerDie;
 	self.deadflag = DEAD_NO;
-	self.pausetime = MSG_BROADCAST;
+	self.pausetime = 0;
 	spot = SelectSpawnPoint();
 	self.origin = (spot.origin + '0 0 1');
 	self.angles = spot.angles;
@@ -417,15 +417,15 @@ void() PutClientInServer =
 		setmodel(light_ent, "progs/null.mdl");
 		setorigin(light_ent, self.origin);
 	}
-	self.currentammo = MSG_BROADCAST;
+	self.currentammo = 0;
 	if (!self.spectator)
 	{
 		LaserTargeterToggle(self);
 	}
-	single_player = (cvar("teamplay") == MSG_BROADCAST);
+	single_player = (cvar("teamplay") == 0);
 	if (((current_turn == world) && !self.spectator))
 	{
-		game_checkers = (cvar("checkers") != MSG_BROADCAST);
+		game_checkers = (cvar("checkers") != 0);
 	}
 	if (!self.spectator)
 	{
@@ -498,11 +498,11 @@ void() PutClientInServer =
 				self.chess_team = spot.chess_team;
 				remove(spot);
 				AllocateMonsters(self);
-				if ((single_player == MSG_BROADCAST))
+				if ((single_player == 0))
 				{
 					if ((message_entity != world))
 					{
-						message_entity.nextthink = MSG_BROADCAST;
+						message_entity.nextthink = 0;
 					}
 					self.opponent = player1;
 					player1.opponent = self;
@@ -512,7 +512,7 @@ void() PutClientInServer =
 					current_turn = self;
 					self.opponent = self;
 				}
-				if (((single_player == MSG_BROADCAST) && !menu_startup_pending))
+				if (((single_player == 0) && !menu_startup_pending))
 				{
 					Menu_RestoreGameBindsAll();
 					if ((random() < 0.5))
@@ -548,7 +548,7 @@ void() PutClientInServer =
 				}
 				else
 				{
-					action_flag = MSG_BROADCAST;
+					action_flag = 0;
 				}
 			}
 			else
@@ -693,7 +693,7 @@ void() PlayerDeathThink =
 	{
 		forward = vlen(self.velocity);
 		forward = (forward - 20);
-		if ((forward <= MSG_BROADCAST))
+		if ((forward <= 0))
 		{
 			self.velocity = '0 0 0';
 		}
@@ -715,9 +715,9 @@ void() PlayerDeathThink =
 	{
 		return;
 	}
-	self.button0 = MSG_BROADCAST;
-	self.button1 = MSG_BROADCAST;
-	self.button2 = MSG_BROADCAST;
+	self.button0 = 0;
+	self.button1 = 0;
+	self.button2 = 0;
 	respawn();
 };
 
@@ -771,7 +771,7 @@ void() PlayerJump =
 	}
 	self.flags = (self.flags - (self.flags & FL_JUMPRELEASED));
 	self.flags = (self.flags - FL_ONGROUND);
-	self.button2 = MSG_BROADCAST;
+	self.button2 = 0;
 	sound(self, CHAN_BODY, "player/plyrjmp8.wav", 1, ATTN_NORM);
 	self.velocity_z = (self.velocity_z + 270);
 };
@@ -783,7 +783,7 @@ void() WaterMove =
 	{
 		return;
 	}
-	if ((self.health < MSG_BROADCAST))
+	if ((self.health < 0))
 	{
 		return;
 	}
@@ -869,7 +869,7 @@ void() WaterMove =
 			sound(self, CHAN_BODY, "player/slimbrn2.wav", 1, ATTN_NORM);
 		}
 		self.flags = (self.flags + FL_INWATER);
-		self.dmgtime = MSG_BROADCAST;
+		self.dmgtime = 0;
 	}
 	if (!(self.flags & FL_WATERJUMP))
 	{
@@ -885,7 +885,7 @@ void() CheckWaterJump =
 	makevectors(self.angles);
 	start = self.origin;
 	start_z = (start_z + WEAPON_BIG);
-	v_forward_z = MSG_BROADCAST;
+	v_forward_z = 0;
 	normalize(v_forward);
 	end = (start + (v_forward * 24));
 	traceline(start, end, TRUE, self);
@@ -953,7 +953,7 @@ void() PlayerPreThink =
 		self.flags = (self.flags | FL_GODMODE);
 		self.flags = (self.flags | FL_SWIM);
 		self.flags = (self.flags | FL_ONGROUND);
-		self.waterlevel = MSG_BROADCAST;
+		self.waterlevel = 0;
 	}
 	else if (((self.movetype == MOVETYPE_NOCLIP) && !self.spectator))
 	{
@@ -994,7 +994,7 @@ void() PlayerPreThink =
 		}
 		else
 		{
-			if (((time_per_turn > MSG_BROADCAST) && (current_turn.turn_starttime < (time - time_per_turn))))
+			if (((time_per_turn > 0) && (current_turn.turn_starttime < (time - time_per_turn))))
 			{
 				sprint(self, "Time Expired: you have forfeited your turn\n");
 				next_turn();
@@ -1031,7 +1031,7 @@ void() PlayerPreThink =
 
 void() CheckPowerups =
 {
-	if ((self.health <= MSG_BROADCAST))
+	if ((self.health <= 0))
 	{
 		return;
 	}
@@ -1060,10 +1060,10 @@ void() CheckPowerups =
 		if ((self.invisible_finished < time))
 		{
 			self.items = (self.items - IT_INVISIBILITY);
-			self.invisible_finished = MSG_BROADCAST;
-			self.invisible_time = MSG_BROADCAST;
+			self.invisible_finished = 0;
+			self.invisible_time = 0;
 		}
-		self.frame = MSG_BROADCAST;
+		self.frame = 0;
 		self.modelindex = modelindex_eyes;
 	}
 	else
@@ -1090,8 +1090,8 @@ void() CheckPowerups =
 		if ((self.invincible_finished < time))
 		{
 			self.items = (self.items - IT_INVULNERABILITY);
-			self.invincible_time = MSG_BROADCAST;
-			self.invincible_finished = MSG_BROADCAST;
+			self.invincible_time = 0;
+			self.invincible_finished = 0;
 		}
 		if ((self.invincible_finished > time))
 		{
@@ -1122,8 +1122,8 @@ void() CheckPowerups =
 		if ((self.super_damage_finished < time))
 		{
 			self.items = (self.items - IT_QUAD);
-			self.super_damage_finished = MSG_BROADCAST;
-			self.super_time = MSG_BROADCAST;
+			self.super_damage_finished = 0;
+			self.super_time = 0;
 		}
 		if ((self.super_damage_finished > time))
 		{
@@ -1155,8 +1155,8 @@ void() CheckPowerups =
 		if ((self.radsuit_finished < time))
 		{
 			self.items = (self.items - IT_SUIT);
-			self.rad_time = MSG_BROADCAST;
-			self.radsuit_finished = MSG_BROADCAST;
+			self.rad_time = 0;
+			self.radsuit_finished = 0;
 		}
 	}
 };
@@ -1194,9 +1194,9 @@ void() PlayerPostThink =
 			setorigin(self, trace_endpos);
 		}
 	}
-	if ((self.origin_z < MSG_BROADCAST))
+	if ((self.origin_z < 0))
 	{
-		self.origin_z = MSG_BROADCAST;
+		self.origin_z = 0;
 	}
 	if ((single_player && (current_turn != world)))
 	{
@@ -1289,7 +1289,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				if ((((teamplay == WEAPON_ROCKET) && (targ.team > MSG_BROADCAST)) && (targ.team == attacker.team)))
+				if ((((teamplay == WEAPON_ROCKET) && (targ.team > 0)) && (targ.team == attacker.team)))
 				{
 					if ((rnum < 0.25))
 					{

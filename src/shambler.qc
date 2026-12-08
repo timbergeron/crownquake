@@ -216,17 +216,17 @@ void() sham_smash6 = [ 40, sham_smash7 ]
 
 void() sham_smash7 = [ 41, sham_smash8 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() sham_smash8 = [ 42, sham_smash9 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() sham_smash9 = [ 43, sham_smash10 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() sham_smash10 = [ 44, sham_smash11 ]
@@ -238,7 +238,7 @@ void() sham_smash10 = [ 44, sham_smash11 ]
 	{
 		return;
 	}
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 	delta = (self.enemy.origin - self.origin);
 	if ((vlen(delta) > 100))
 	{
@@ -534,7 +534,7 @@ void() sham_pain6 = [ 82, sham_run1 ]
 void(entity attacker, float damage) sham_pain =
 {
 	sound(self, CHAN_VOICE, "shambler/shurt2.wav", SPAWNFLAG_SUPERSPIKE, ATTN_NORM);
-	if ((self.health <= MSG_BROADCAST))
+	if ((self.health <= 0))
 	{
 		return;
 	}

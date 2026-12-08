@@ -214,7 +214,7 @@ void() worldspawn =
 	precache_model("progs/v_light.mdl");
 	precache_model("progs/null.mdl");
 	precache_model("progs/headcam.mdl");
-	lightstyle(MSG_BROADCAST, "m");
+	lightstyle(0, "m");
 	lightstyle(1, "mmnmmommommnonmmonqnmmo");
 	lightstyle(WEAPON_ROCKET, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba");
 	lightstyle(AS_MELEE, "mmmmmaaaaammmmmaaaaaabcdefgabcdefg");
@@ -265,7 +265,7 @@ void(entity ent) CopyToBodyQue =
 	bodyque_head.colormap = ent.colormap;
 	bodyque_head.movetype = ent.movetype;
 	bodyque_head.velocity = ent.velocity;
-	bodyque_head.flags = MSG_BROADCAST;
+	bodyque_head.flags = 0;
 	setorigin(bodyque_head, ent.origin);
 	setsize(bodyque_head, ent.mins, ent.maxs);
 	bodyque_head = bodyque_head.owner;

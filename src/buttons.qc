@@ -20,7 +20,7 @@ void() button_return =
 {
 	self.state = STATE_DOWN;
 	SUB_CalcMove(self.pos1, self.speed, button_done);
-	self.frame = MSG_BROADCAST;
+	self.frame = 0;
 	if (self.health)
 	{
 		self.takedamage = DAMAGE_YES;
@@ -71,7 +71,7 @@ void() func_button =
 	local float gtemp;
 	local float ftemp;
 
-	if ((self.sounds == MSG_BROADCAST))
+	if ((self.sounds == 0))
 	{
 		precache_sound("buttons/airbut1.wav");
 		self.noise = "buttons/airbut1.wav";

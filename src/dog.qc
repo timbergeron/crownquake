@@ -29,7 +29,7 @@ void() Dog_JumpTouch =
 {
 	local float ldmg;
 
-	if ((self.health <= MSG_BROADCAST))
+	if ((self.health <= 0))
 	{
 		return;
 	}
@@ -532,7 +532,7 @@ float() CheckDogJump =
 		return (FALSE);
 	}
 	dist = (self.enemy.origin - self.origin);
-	dist_z = MSG_BROADCAST;
+	dist_z = 0;
 	d = vlen(dist);
 	if ((d < 80))
 	{

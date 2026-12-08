@@ -99,14 +99,14 @@ void(entity targ, entity inflictor, entity attacker, float damage) T_Damage =
 		damage = (damage * CF_SELECTED_PIECE);
 		if ((targ != current_selected.enemy))
 		{
-			damage = MSG_BROADCAST;
+			damage = 0;
 		}
 	}
 	save = ceil((targ.armortype * damage));
 	if ((save >= targ.armorvalue))
 	{
 		save = targ.armorvalue;
-		targ.armortype = MSG_BROADCAST;
+		targ.armortype = 0;
 		targ.items = (targ.items - (targ.items & ((IT_ARMOR1 | IT_ARMOR2) | IT_ARMOR3)));
 	}
 	targ.armorvalue = (targ.armorvalue - save);
@@ -136,7 +136,7 @@ void(entity targ, entity inflictor, entity attacker, float damage) T_Damage =
 		}
 		return;
 	}
-	if ((((teamplay == LASERTARG_ON) && (targ.team > MSG_BROADCAST)) && (targ.team == attacker.team)))
+	if ((((teamplay == LASERTARG_ON) && (targ.team > 0)) && (targ.team == attacker.team)))
 	{
 		return;
 	}
@@ -158,7 +158,7 @@ void(entity targ, entity inflictor, entity attacker, float damage) T_Damage =
 		org = targ.origin;
 		SpawnBlood(org, vel, take);
 	}
-	if ((targ.health <= MSG_BROADCAST))
+	if ((targ.health <= 0))
 	{
 		Killed(targ, attacker);
 		if (!king_dead)
@@ -248,16 +248,16 @@ void(entity inflictor, entity attacker, float damage, entity ignore) T_RadiusDam
 			{
 				org = (head.origin + ((head.mins + head.maxs) * 0.5));
 				points = (0.5 * vlen((inflictor.origin - org)));
-				if ((points < MSG_BROADCAST))
+				if ((points < 0))
 				{
-					points = MSG_BROADCAST;
+					points = 0;
 				}
 				points = (damage - points);
 				if ((head == attacker))
 				{
 					points = (points * 0.5);
 				}
-				if ((points > MSG_BROADCAST))
+				if ((points > 0))
 				{
 					if (CanDamage(head, inflictor))
 					{
@@ -288,16 +288,16 @@ void(entity attacker, float damage) T_BeamDamage =
 		if (head.takedamage)
 		{
 			points = (0.5 * vlen((attacker.origin - head.origin)));
-			if ((points < MSG_BROADCAST))
+			if ((points < 0))
 			{
-				points = MSG_BROADCAST;
+				points = 0;
 			}
 			points = (damage - points);
 			if ((head == attacker))
 			{
 				points = (points * 0.5);
 			}
-			if ((points > MSG_BROADCAST))
+			if ((points > 0))
 			{
 				if (CanDamage(head, attacker))
 				{

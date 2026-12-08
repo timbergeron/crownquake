@@ -161,7 +161,7 @@ void(float loc, entity occupant) ChessSetOccupant =
 float(entity piece) ChessPieceType =
 {
 	if ((piece == world))
-		return (MSG_BROADCAST);
+		return (0);
 	if ((piece.classname == "chess_pawn"))
 		return (CHESS_PAWN);
 	if ((piece.classname == "chess_knight"))
@@ -174,20 +174,20 @@ float(entity piece) ChessPieceType =
 		return (CHESS_QUEEN);
 	if ((piece.classname == "chess_king"))
 		return (CHESS_KING);
-	return (MSG_BROADCAST);
+	return (0);
 };
 
 float(entity piece) ChessPieceLive =
 {
 	if ((piece == world))
 		return (FALSE);
-	if ((piece.health <= MSG_BROADCAST))
+	if ((piece.health <= 0))
 		return (FALSE);
 	if (!(piece.flags & FL_MONSTER))
 		return (FALSE);
 	if (piece.ischecker)
 		return (FALSE);
-	return (ChessPieceType(piece) != MSG_BROADCAST);
+	return (ChessPieceType(piece) != 0);
 };
 
 float(float loc) ChessLocOnBoard =
@@ -294,8 +294,8 @@ float(float from_loc, float to_loc) ChessPathClear =
 	from_y = GetY(from_loc);
 	to_x = GetX(to_loc);
 	to_y = GetY(to_loc);
-	step_x = MSG_BROADCAST;
-	step_y = MSG_BROADCAST;
+	step_x = 0;
+	step_y = 0;
 	if ((to_x > from_x))
 		step_x = 1;
 	else if ((to_x < from_x))
@@ -306,7 +306,7 @@ float(float from_loc, float to_loc) ChessPathClear =
 		step_y = -1;
 	x = (from_x + step_x);
 	y = (from_y + step_y);
-	guard = MSG_BROADCAST;
+	guard = 0;
 	while ((((x != to_x) || (y != to_y)) && (guard < 8)))
 	{
 		chess_bot_work = (chess_bot_work + 1);
@@ -468,7 +468,7 @@ float(entity piece, float to_loc) ChessPseudoLegalMove =
 			direction = -1;
 			start_rank = 7;
 		}
-		if ((dx == MSG_BROADCAST))
+		if ((dx == 0))
 		{
 			if (((dy == direction) && (target == world)))
 				return (TRUE);
@@ -494,13 +494,13 @@ float(entity piece, float to_loc) ChessPseudoLegalMove =
 	}
 	if ((piece_type == CHESS_ROOK))
 	{
-		if (((dx != MSG_BROADCAST) && (dy != MSG_BROADCAST)))
+		if (((dx != 0) && (dy != 0)))
 			return (FALSE);
 		return (ChessPathClear(piece.location, to_loc));
 	}
 	if ((piece_type == CHESS_QUEEN))
 	{
-		if (!(((fabs(dx) == fabs(dy)) || (dx == MSG_BROADCAST)) || (dy == MSG_BROADCAST)))
+		if (!(((fabs(dx) == fabs(dy)) || (dx == 0)) || (dy == 0)))
 			return (FALSE);
 		return (ChessPathClear(piece.location, to_loc));
 	}
@@ -508,7 +508,7 @@ float(entity piece, float to_loc) ChessPseudoLegalMove =
 	{
 		if (((fabs(dx) <= 1) && (fabs(dy) <= 1)))
 			return (TRUE);
-		if (((((dy == MSG_BROADCAST) && (fabs(dx) == 2)) && !piece.hasmoved) && (old_x == 5)))
+		if (((((dy == 0) && (fabs(dx) == 2)) && !piece.hasmoved) && (old_x == 5)))
 		{
 			if ((((piece.chess_team == "white") && (old_y != 1)) || ((piece.chess_team == "black") && (old_y != 8))))
 				return (FALSE);
@@ -562,12 +562,12 @@ float(float square, entity attacking_side) ChessSquareAttacked =
 			}
 			else if ((piece_type == CHESS_ROOK))
 			{
-				if ((((dx == MSG_BROADCAST) || (dy == MSG_BROADCAST)) && ChessPathClear(piece.location, square)))
+				if ((((dx == 0) || (dy == 0)) && ChessPathClear(piece.location, square)))
 					return (TRUE);
 			}
 			else if ((piece_type == CHESS_QUEEN))
 			{
-				if (((((fabs(dx) == fabs(dy)) || (dx == MSG_BROADCAST)) || (dy == MSG_BROADCAST)) && ChessPathClear(piece.location, square)))
+				if (((((fabs(dx) == fabs(dy)) || (dx == 0)) || (dy == 0)) && ChessPathClear(piece.location, square)))
 					return (TRUE);
 			}
 			else if ((piece_type == CHESS_KING))
@@ -610,7 +610,7 @@ float(entity piece) ChessCandidateCount =
 		return (56);
 	if ((piece_type == CHESS_KING))
 		return (10);
-	return (MSG_BROADCAST);
+	return (0);
 };
 
 float(entity piece, float candidate) ChessCandidateLocation =
@@ -669,8 +669,8 @@ float(entity piece, float candidate) ChessCandidateLocation =
 	{
 		direction_index = floor(((candidate - 1) / 7));
 		step = (candidate - (direction_index * 7));
-		dx = MSG_BROADCAST;
-		dy = MSG_BROADCAST;
+		dx = 0;
+		dy = 0;
 		if ((piece_type == CHESS_BISHOP))
 			direction_index = (direction_index + 4);
 		if ((direction_index == 0)) dx = 1;
@@ -683,7 +683,7 @@ float(entity piece, float candidate) ChessCandidateLocation =
 		else if ((direction_index == 7)) { dx = -1; dy = -1; }
 		return ((((x + (dx * step)) * 10) + y + (dy * step)));
 	}
-	return (MSG_BROADCAST);
+	return (0);
 };
 
 float(entity piece, float candidate, float to_loc) ChessCandidateEndsRay =
@@ -760,22 +760,22 @@ float(entity piece, float to_loc, float promotion) ChessMoveIsLegal =
 	}
 	captured = ChessCapturedForMove(piece, to_loc);
 	rook = ChessCastleRook(piece, to_loc);
-	rook_dest = MSG_BROADCAST;
+	rook_dest = 0;
 	if ((rook != world))
 		rook_dest = ChessCastleRookDest(piece, to_loc);
 	old_loc = piece.location;
 	old_hasmoved = piece.hasmoved;
 	old_classname = piece.classname;
-	captured_loc = MSG_BROADCAST;
-	captured_health = MSG_BROADCAST;
-	rook_loc = MSG_BROADCAST;
+	captured_loc = 0;
+	captured_health = 0;
+	rook_loc = 0;
 	rook_hasmoved = FALSE;
 	if ((captured != world))
 	{
 		captured_loc = captured.location;
 		captured_health = captured.health;
 		ChessSetOccupant(captured.location, world);
-		captured.location = MSG_BROADCAST;
+		captured.location = 0;
 		captured.health = -10;
 	}
 	ChessSetOccupant(old_loc, world);
@@ -854,7 +854,7 @@ void(entity piece, float to_loc) ChessExplainInvalidMove =
 	dx = (new_x - old_x);
 	dy = (new_y - old_y);
 
-	if ((ChessPseudoLegalMove(piece, to_loc) && !(((piece_type == CHESS_KING) && (dy == MSG_BROADCAST)) && (fabs(dx) == 2))))
+	if ((ChessPseudoLegalMove(piece, to_loc) && !(((piece_type == CHESS_KING) && (dy == 0)) && (fabs(dx) == 2))))
 	{
 		if ((piece_type == CHESS_KING))
 			mysprint(piece.owner, "Invalid king move: the king cannot move into check.\n");
@@ -864,7 +864,7 @@ void(entity piece, float to_loc) ChessExplainInvalidMove =
 	}
 	if ((piece_type == CHESS_PAWN))
 	{
-		if (((dx == MSG_BROADCAST) && (target != world)))
+		if (((dx == 0) && (target != world)))
 			mysprint(piece.owner, "Invalid pawn move: pawns cannot move forward into an occupied square.\n");
 		else if (((fabs(dx) == 1) && (target == world)))
 			mysprint(piece.owner, "Invalid pawn move: pawns capture one square diagonally only when an enemy is present, except en passant.\n");
@@ -887,7 +887,7 @@ void(entity piece, float to_loc) ChessExplainInvalidMove =
 	}
 	if ((piece_type == CHESS_ROOK))
 	{
-		if (((dx == MSG_BROADCAST) || (dy == MSG_BROADCAST)))
+		if (((dx == 0) || (dy == 0)))
 			mysprint(piece.owner, "Invalid rook move: rooks move in straight lines, but another piece is blocking this path.\n");
 		else
 			mysprint(piece.owner, "Invalid rook move: rooks can only move horizontally or vertically.\n");
@@ -895,7 +895,7 @@ void(entity piece, float to_loc) ChessExplainInvalidMove =
 	}
 	if ((piece_type == CHESS_QUEEN))
 	{
-		if ((((fabs(dx) == fabs(dy)) || (dx == MSG_BROADCAST)) || (dy == MSG_BROADCAST)))
+		if ((((fabs(dx) == fabs(dy)) || (dx == 0)) || (dy == 0)))
 			mysprint(piece.owner, "Invalid queen move: queens move in straight lines or diagonally, but another piece is blocking this path.\n");
 		else
 			mysprint(piece.owner, "Invalid queen move: queens can only move in straight lines or diagonally.\n");
@@ -903,7 +903,7 @@ void(entity piece, float to_loc) ChessExplainInvalidMove =
 	}
 	if ((piece_type == CHESS_KING))
 	{
-		if (((dy == MSG_BROADCAST) && (fabs(dx) == 2)))
+		if (((dy == 0) && (fabs(dx) == 2)))
 		{
 			if (piece.hasmoved)
 				mysprint(piece.owner, "Invalid castle: the king cannot castle after it has moved.\n");
@@ -993,7 +993,7 @@ float(entity piece) ChessMaterialValue =
 	if ((piece_type == CHESS_ROOK)) return (500);
 	if ((piece_type == CHESS_QUEEN)) return (900);
 	if ((piece_type == CHESS_KING)) return (20000);
-	return (MSG_BROADCAST);
+	return (0);
 };
 
 float() ChessPositionChecksum =
@@ -1001,7 +1001,7 @@ float() ChessPositionChecksum =
 	local entity piece;
 	local float checksum;
 
-	checksum = MSG_BROADCAST;
+	checksum = 0;
 	piece = find(world, chess_team, "white");
 	while ((piece != world))
 	{
@@ -1027,7 +1027,7 @@ float() ChessOccupancyChecksum =
 	local float loc;
 	local float checksum;
 
-	checksum = MSG_BROADCAST;
+	checksum = 0;
 	x = 1;
 	while ((x <= 8))
 	{
@@ -1050,7 +1050,7 @@ float(entity side) ChessLivePieceCount =
 	local entity piece;
 	local float count;
 
-	count = MSG_BROADCAST;
+	count = 0;
 	piece = find(world, chess_team, side.chess_team);
 	while ((piece != world))
 	{
@@ -1066,7 +1066,7 @@ float(entity side) ChessMaterialTotal =
 	local entity piece;
 	local float total;
 
-	total = MSG_BROADCAST;
+	total = 0;
 	piece = find(world, chess_team, side.chess_team);
 	while ((piece != world))
 	{

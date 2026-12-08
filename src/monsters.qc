@@ -6,7 +6,7 @@ void() monster_use =
 	{
 		return;
 	}
-	if ((self.health <= MSG_BROADCAST))
+	if ((self.health <= 0))
 	{
 		return;
 	}
@@ -94,7 +94,7 @@ void() flymonster_start_go =
 	self.use = monster_use;
 	self.flags = (self.flags | FL_FLY);
 	self.flags = (self.flags | FL_MONSTER);
-	if (!walkmove(MSG_BROADCAST, MSG_BROADCAST))
+	if (!walkmove(0, 0))
 	{
 		dprint("flymonster in wall at: ");
 		dprint(vtos(self.origin));

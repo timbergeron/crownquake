@@ -446,7 +446,7 @@ void() InitTrigger =
 	self.solid = SOLID_TRIGGER;
 	setmodel(self, self.model);
 	self.movetype = MOVETYPE_NONE;
-	self.modelindex = MSG_BROADCAST;
+	self.modelindex = 0;
 	self.model = "";
 };
 
@@ -624,7 +624,7 @@ void() SUB_UseTargets =
 
 void(float normal) SUB_AttackFinished =
 {
-	self.cnt = MSG_BROADCAST;
+	self.cnt = 0;
 	if ((skill != AS_MELEE))
 	{
 		self.attack_finished = (time + normal);

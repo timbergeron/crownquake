@@ -287,7 +287,7 @@ void() ogre_swing4 = [ 36, ogre_swing5 ]
 void() ogre_swing5 = [ 37, ogre_swing6 ]
 {
 	ai_charge(TE_LIGHTNING3);
-	chainsaw(MSG_BROADCAST);
+	chainsaw(0);
 	self.angles_y = (self.angles_y + (random() * 25));
 };
 
@@ -299,19 +299,19 @@ void() ogre_swing6 = [ 38, ogre_swing7 ]
 
 void() ogre_swing7 = [ 39, ogre_swing8 ]
 {
-	chainsaw(MSG_BROADCAST);
+	chainsaw(0);
 	self.angles_y = (self.angles_y + (random() * 25));
 };
 
 void() ogre_swing8 = [ 40, ogre_swing9 ]
 {
-	chainsaw(MSG_BROADCAST);
+	chainsaw(0);
 	self.angles_y = (self.angles_y + (random() * 25));
 };
 
 void() ogre_swing9 = [ 41, ogre_swing10 ]
 {
-	chainsaw(MSG_BROADCAST);
+	chainsaw(0);
 	self.angles_y = (self.angles_y + (random() * 25));
 };
 
@@ -323,7 +323,7 @@ void() ogre_swing10 = [ 42, ogre_swing11 ]
 
 void() ogre_swing11 = [ 43, ogre_swing12 ]
 {
-	chainsaw(MSG_BROADCAST);
+	chainsaw(0);
 	self.angles_y = (self.angles_y + (random() * 25));
 };
 
@@ -350,12 +350,12 @@ void() ogre_smash1 = [ 47, ogre_smash2 ]
 
 void() ogre_smash2 = [ 48, ogre_smash3 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() ogre_smash3 = [ 49, ogre_smash4 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() ogre_smash4 = [ 50, ogre_smash5 ]
@@ -371,25 +371,25 @@ void() ogre_smash5 = [ 51, ogre_smash6 ]
 void() ogre_smash6 = [ 52, ogre_smash7 ]
 {
 	ai_charge(DOOR_DONT_LINK);
-	chainsaw(MSG_BROADCAST);
+	chainsaw(0);
 };
 
 void() ogre_smash7 = [ 53, ogre_smash8 ]
 {
 	ai_charge(DOOR_DONT_LINK);
-	chainsaw(MSG_BROADCAST);
+	chainsaw(0);
 };
 
 void() ogre_smash8 = [ 54, ogre_smash9 ]
 {
 	ai_charge(10);
-	chainsaw(MSG_BROADCAST);
+	chainsaw(0);
 };
 
 void() ogre_smash9 = [ 55, ogre_smash10 ]
 {
 	ai_charge(13);
-	chainsaw(MSG_BROADCAST);
+	chainsaw(0);
 };
 
 void() ogre_smash10 = [ 56, ogre_smash11 ]
@@ -400,13 +400,13 @@ void() ogre_smash10 = [ 56, ogre_smash11 ]
 void() ogre_smash11 = [ 57, ogre_smash12 ]
 {
 	ai_charge(SPAWNFLAG_LASER);
-	chainsaw(MSG_BROADCAST);
+	chainsaw(0);
 	self.nextthink = (self.nextthink + (random() * 0.2));
 };
 
 void() ogre_smash12 = [ 58, ogre_smash13 ]
 {
-	ai_charge(MSG_BROADCAST);
+	ai_charge(0);
 };
 
 void() ogre_smash13 = [ 59, ogre_smash14 ]

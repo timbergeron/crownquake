@@ -116,7 +116,7 @@ float EF_DIMLIGHT    = 8;
 float EF_BLUE    = 64;
 float EF_RED    = 128;
 float EF_GREEN    = 262144;
-float MSG_BROADCAST;
+float MSG_BROADCAST;	// network message destination (see WriteByte)
 float MSG_ONE    = 1;
 float MSG_ALL    = 2;
 float MSG_INIT    = 3;

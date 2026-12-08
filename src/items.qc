@@ -46,13 +46,13 @@ void() StartItem =
 
 float(entity e, float healamount, float ignore) T_Heal =
 {
-	if ((e.health <= MSG_BROADCAST))
+	if ((e.health <= 0))
 	{
-		return (MSG_BROADCAST);
+		return (0);
 	}
 	if ((!ignore && (e.health >= other.max_health)))
 	{
-		return (MSG_BROADCAST);
+		return (0);
 	}
 	healamount = ceil(healamount);
 	e.health = (e.health + healamount);
@@ -83,7 +83,7 @@ void() item_health =
 		setmodel(self, "maps/b_bh10.bsp");
 		self.noise = "items/r_item1.wav";
 		self.healamount = 15;
-		self.healtype = MSG_BROADCAST;
+		self.healtype = 0;
 	}
 	else
 	{
@@ -132,7 +132,7 @@ void() health_touch =
 	}
 	else
 	{
-		if (!T_Heal(other, self.healamount, MSG_BROADCAST))
+		if (!T_Heal(other, self.healamount, 0))
 		{
 			return;
 		}
@@ -190,7 +190,7 @@ void() armor_touch =
 	local float value;
 	local float bit;
 
-	if ((other.health <= MSG_BROADCAST))
+	if ((other.health <= 0))
 	{
 		return;
 	}
@@ -242,7 +242,7 @@ void() item_armor1 =
 	self.touch = armor_touch;
 	precache_model("progs/armor.mdl");
 	setmodel(self, "progs/armor.mdl");
-	self.skin = MSG_BROADCAST;
+	self.skin = 0;
 	setsize(self, '-16 -16 0', '16 16 56');
 	StartItem();
 };
@@ -353,7 +353,7 @@ void() weapon_touch =
 	}
 	else
 	{
-		leave = MSG_BROADCAST;
+		leave = 0;
 	}
 	if ((self.classname == "weapon_nailgun"))
 	{
@@ -544,7 +544,7 @@ void() ammo_touch =
 	{
 		return;
 	}
-	if ((other.health <= MSG_BROADCAST))
+	if ((other.health <= 0))
 	{
 		return;
 	}
@@ -768,7 +768,7 @@ void() key_touch =
 	{
 		return;
 	}
-	if ((other.health <= MSG_BROADCAST))
+	if ((other.health <= 0))
 	{
 		return;
 	}
@@ -793,7 +793,7 @@ void() key_touch =
 
 void() key_setsounds =
 {
-	if ((world.worldtype == MSG_BROADCAST))
+	if ((world.worldtype == 0))
 	{
 		precache_sound("misc/medkey.wav");
 		self.noise = "misc/medkey.wav";
@@ -812,7 +812,7 @@ void() key_setsounds =
 
 void() item_key1 =
 {
-	if ((world.worldtype == MSG_BROADCAST))
+	if ((world.worldtype == 0))
 	{
 		precache_model("progs/w_s_key.mdl");
 		setmodel(self, "progs/w_s_key.mdl");
@@ -845,7 +845,7 @@ void() item_key1 =
 
 void() item_key2 =
 {
-	if ((world.worldtype == MSG_BROADCAST))
+	if ((world.worldtype == 0))
 	{
 		precache_model("progs/w_g_key.mdl");
 		setmodel(self, "progs/w_g_key.mdl");
@@ -879,7 +879,7 @@ void() sigil_touch =
 	{
 		return;
 	}
-	if ((other.health <= MSG_BROADCAST))
+	if ((other.health <= 0))
 	{
 		return;
 	}
@@ -936,7 +936,7 @@ void() powerup_touch =
 	{
 		return;
 	}
-	if ((other.health <= MSG_BROADCAST))
+	if ((other.health <= 0))
 	{
 		return;
 	}
@@ -1056,7 +1056,7 @@ void() BackpackTouch =
 	{
 		return;
 	}
-	if ((other.health <= MSG_BROADCAST))
+	if ((other.health <= 0))
 	{
 		return;
 	}
