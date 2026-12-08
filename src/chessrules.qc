@@ -13,149 +13,50 @@ float CHESS_PROMOTE_ROOK = 2;
 float CHESS_PROMOTE_BISHOP = 3;
 float CHESS_PROMOTE_KNIGHT = 4;
 
-void(entity file_ent) ChessClearFile =
-{
-	file_ent.occ1 = world;
-	file_ent.occ2 = world;
-	file_ent.occ3 = world;
-	file_ent.occ4 = world;
-	file_ent.occ5 = world;
-	file_ent.occ6 = world;
-	file_ent.occ7 = world;
-	file_ent.occ8 = world;
-};
-
-entity(float file_num) ChessFileEntity =
-{
-	if ((file_num == 1))
-		return (chess_file1);
-	if ((file_num == 2))
-		return (chess_file2);
-	if ((file_num == 3))
-		return (chess_file3);
-	if ((file_num == 4))
-		return (chess_file4);
-	if ((file_num == 5))
-		return (chess_file5);
-	if ((file_num == 6))
-		return (chess_file6);
-	if ((file_num == 7))
-		return (chess_file7);
-	if ((file_num == 8))
-		return (chess_file8);
-	return (world);
-};
-
-void() ChessEnsureOccupancy =
-{
-	if ((chess_file1 == world))
-	{
-		chess_file1 = spawn();
-		chess_file1.classname = "chess_file_index";
-	}
-	if ((chess_file2 == world))
-	{
-		chess_file2 = spawn();
-		chess_file2.classname = "chess_file_index";
-	}
-	if ((chess_file3 == world))
-	{
-		chess_file3 = spawn();
-		chess_file3.classname = "chess_file_index";
-	}
-	if ((chess_file4 == world))
-	{
-		chess_file4 = spawn();
-		chess_file4.classname = "chess_file_index";
-	}
-	if ((chess_file5 == world))
-	{
-		chess_file5 = spawn();
-		chess_file5.classname = "chess_file_index";
-	}
-	if ((chess_file6 == world))
-	{
-		chess_file6 = spawn();
-		chess_file6.classname = "chess_file_index";
-	}
-	if ((chess_file7 == world))
-	{
-		chess_file7 = spawn();
-		chess_file7.classname = "chess_file_index";
-	}
-	if ((chess_file8 == world))
-	{
-		chess_file8 = spawn();
-		chess_file8.classname = "chess_file_index";
-	}
-};
-
+// The occupancy index is a flat board keyed directly by location code
+// (loc == file * 10 + rank), so a lookup is one bounds test and one array
+// read. Slots whose rank digit is 0 or 9 are never written, so a stray
+// off-board code inside the 11..88 range still reads as empty.
 void() ChessClearOccupancy =
 {
-	ChessEnsureOccupancy();
-	ChessClearFile(chess_file1);
-	ChessClearFile(chess_file2);
-	ChessClearFile(chess_file3);
-	ChessClearFile(chess_file4);
-	ChessClearFile(chess_file5);
-	ChessClearFile(chess_file6);
-	ChessClearFile(chess_file7);
-	ChessClearFile(chess_file8);
+	local float x;
+	local float y;
+
+	x = 1;
+	while ((x <= 8))
+	{
+		y = 1;
+		while ((y <= 8))
+		{
+			chess_board[((x * 10) + y)] = world;
+			y = (y + 1);
+		}
+		x = (x + 1);
+	}
 };
 
 entity(float loc) ChessOccupantAt =
 {
-	local entity file_ent;
-	local float rank_num;
-
-	file_ent = ChessFileEntity(GetX(loc));
-	if ((file_ent == world))
+	if (((loc < 11) || (loc > 88)))
 		return (world);
-	rank_num = GetY(loc);
-	if ((rank_num == 1))
-		return (file_ent.occ1);
-	if ((rank_num == 2))
-		return (file_ent.occ2);
-	if ((rank_num == 3))
-		return (file_ent.occ3);
-	if ((rank_num == 4))
-		return (file_ent.occ4);
-	if ((rank_num == 5))
-		return (file_ent.occ5);
-	if ((rank_num == 6))
-		return (file_ent.occ6);
-	if ((rank_num == 7))
-		return (file_ent.occ7);
-	if ((rank_num == 8))
-		return (file_ent.occ8);
-	return (world);
+	return (chess_board[loc]);
+};
+
+float(float loc) ChessLocOnBoard =
+{
+	local float x;
+	local float y;
+
+	x = GetX(loc);
+	y = GetY(loc);
+	return ((((x >= 1) && (x <= 8)) && (y >= 1)) && (y <= 8));
 };
 
 void(float loc, entity occupant) ChessSetOccupant =
 {
-	local entity file_ent;
-	local float rank_num;
-
-	file_ent = ChessFileEntity(GetX(loc));
-	if ((file_ent == world))
+	if (!ChessLocOnBoard(loc))
 		return;
-	rank_num = GetY(loc);
-	if ((rank_num == 1))
-		file_ent.occ1 = occupant;
-	else if ((rank_num == 2))
-		file_ent.occ2 = occupant;
-	else if ((rank_num == 3))
-		file_ent.occ3 = occupant;
-	else if ((rank_num == 4))
-		file_ent.occ4 = occupant;
-	else if ((rank_num == 5))
-		file_ent.occ5 = occupant;
-	else if ((rank_num == 6))
-		file_ent.occ6 = occupant;
-	else if ((rank_num == 7))
-		file_ent.occ7 = occupant;
-	else if ((rank_num == 8))
-		file_ent.occ8 = occupant;
+	chess_board[loc] = occupant;
 };
 
 float(entity piece) ChessPieceType =
@@ -190,20 +91,14 @@ float(entity piece) ChessPieceLive =
 	return (ChessPieceType(piece) != 0);
 };
 
-float(float loc) ChessLocOnBoard =
-{
-	local float x;
-	local float y;
-
-	x = GetX(loc);
-	y = GetY(loc);
-	return ((((x >= 1) && (x <= 8)) && (y >= 1)) && (y <= 8));
-};
-
 void() ChessRebuildOccupancy =
 {
 	local entity piece;
 
+	// Pieces may have been removed and their edicts reused since the last
+	// rebuild, so the get_king memo cannot be trusted across one.
+	player1.cached_king = world;
+	player2.cached_king = world;
 	ChessClearOccupancy();
 	piece = find(world, chess_team, "white");
 	while ((piece != world))
@@ -523,61 +418,97 @@ float(entity piece, float to_loc) ChessPseudoLegalMove =
 	return (FALSE);
 };
 
+// Attack detection scans outward from the square instead of sweeping every
+// entity in the map, so its cost depends on the position rather than on how
+// much else the map spawned. The occupancy index only ever holds live pieces
+// whose owner matches their team (ChessOccupancyValid enforces both), which is
+// what lets the owner check alone identify the attacking side.
+float(float loc, entity side, float wanted) ChessLeaperAt =
+{
+	local entity occupant;
+
+	chess_bot_work = (chess_bot_work + 1);
+	occupant = ChessOccupantAt(loc);
+	if (((occupant == world) || (occupant.owner != side)))
+		return (FALSE);
+	if ((occupant.health <= 0))
+		return (FALSE);
+	return (ChessPieceType(occupant) == wanted);
+};
+
+// Walks one ray away from the square. The first piece met is the only one that
+// can attack along it: anything behind it is blocked. A king only reaches the
+// first square, so the ray covers it too.
+float(float sx, float sy, float dx, float dy, entity side, float slider) ChessRayAttacker =
+{
+	local entity occupant;
+	local float x;
+	local float y;
+	local float ptype;
+	local float adjacent;
+
+	x = (sx + dx);
+	y = (sy + dy);
+	adjacent = TRUE;
+	while (((((x >= 1) && (x <= 8)) && (y >= 1)) && (y <= 8)))
+	{
+		chess_bot_work = (chess_bot_work + 1);
+		occupant = chess_board[((x * 10) + y)];
+		if ((occupant != world))
+		{
+			if (((occupant.owner != side) || (occupant.health <= 0)))
+				return (FALSE);
+			ptype = ChessPieceType(occupant);
+			if (((ptype == slider) || (ptype == CHESS_QUEEN)))
+				return (TRUE);
+			return ((adjacent && (ptype == CHESS_KING)));
+		}
+		adjacent = FALSE;
+		x = (x + dx);
+		y = (y + dy);
+	}
+	return (FALSE);
+};
+
 float(float square, entity attacking_side) ChessSquareAttacked =
 {
-	local entity piece;
-	local float piece_type;
-	local float dx;
-	local float dy;
-	local float direction;
+	local float sx;
+	local float sy;
+	local float pawn_rank;
 
 	if ((attacking_side == world))
 		return (FALSE);
-	piece = find(world, chess_team, attacking_side.chess_team);
-	while ((piece != world))
-	{
-		if ((ChessPieceLive(piece) && (piece.owner == attacking_side)))
-		{
-			chess_bot_work = (chess_bot_work + 1);
-			piece_type = ChessPieceType(piece);
-			dx = (GetX(square) - GetX(piece.location));
-			dy = (GetY(square) - GetY(piece.location));
-			if ((piece_type == CHESS_PAWN))
-			{
-				direction = 1;
-				if ((piece.chess_team == "black"))
-					direction = -1;
-				if (((fabs(dx) == 1) && (dy == direction)))
-					return (TRUE);
-			}
-			else if ((piece_type == CHESS_KNIGHT))
-			{
-				if ((((fabs(dx) == 2) && (fabs(dy) == 1)) || ((fabs(dx) == 1) && (fabs(dy) == 2))))
-					return (TRUE);
-			}
-			else if ((piece_type == CHESS_BISHOP))
-			{
-				if (((fabs(dx) == fabs(dy)) && ChessPathClear(piece.location, square)))
-					return (TRUE);
-			}
-			else if ((piece_type == CHESS_ROOK))
-			{
-				if ((((dx == 0) || (dy == 0)) && ChessPathClear(piece.location, square)))
-					return (TRUE);
-			}
-			else if ((piece_type == CHESS_QUEEN))
-			{
-				if (((((fabs(dx) == fabs(dy)) || (dx == 0)) || (dy == 0)) && ChessPathClear(piece.location, square)))
-					return (TRUE);
-			}
-			else if ((piece_type == CHESS_KING))
-			{
-				if (((fabs(dx) <= 1) && (fabs(dy) <= 1)))
-					return (TRUE);
-			}
-		}
-		piece = find(piece, chess_team, attacking_side.chess_team);
-	}
+	sx = GetX(square);
+	sy = GetY(square);
+	if (!((((sx >= 1) && (sx <= 8)) && (sy >= 1)) && (sy <= 8)))
+		return (FALSE);
+
+	// A pawn that attacks this square stands one rank behind it.
+	pawn_rank = (sy - 1);
+	if ((attacking_side.chess_team == "black"))
+		pawn_rank = (sy + 1);
+	if (ChessLeaperAt((((sx - 1) * 10) + pawn_rank), attacking_side, CHESS_PAWN))
+		return (TRUE);
+	if (ChessLeaperAt((((sx + 1) * 10) + pawn_rank), attacking_side, CHESS_PAWN))
+		return (TRUE);
+
+	if (ChessLeaperAt((((sx + 2) * 10) + sy + 1), attacking_side, CHESS_KNIGHT)) return (TRUE);
+	if (ChessLeaperAt((((sx + 2) * 10) + sy - 1), attacking_side, CHESS_KNIGHT)) return (TRUE);
+	if (ChessLeaperAt((((sx - 2) * 10) + sy + 1), attacking_side, CHESS_KNIGHT)) return (TRUE);
+	if (ChessLeaperAt((((sx - 2) * 10) + sy - 1), attacking_side, CHESS_KNIGHT)) return (TRUE);
+	if (ChessLeaperAt((((sx + 1) * 10) + sy + 2), attacking_side, CHESS_KNIGHT)) return (TRUE);
+	if (ChessLeaperAt((((sx + 1) * 10) + sy - 2), attacking_side, CHESS_KNIGHT)) return (TRUE);
+	if (ChessLeaperAt((((sx - 1) * 10) + sy + 2), attacking_side, CHESS_KNIGHT)) return (TRUE);
+	if (ChessLeaperAt((((sx - 1) * 10) + sy - 2), attacking_side, CHESS_KNIGHT)) return (TRUE);
+
+	if (ChessRayAttacker(sx, sy, 1, 0, attacking_side, CHESS_ROOK)) return (TRUE);
+	if (ChessRayAttacker(sx, sy, -1, 0, attacking_side, CHESS_ROOK)) return (TRUE);
+	if (ChessRayAttacker(sx, sy, 0, 1, attacking_side, CHESS_ROOK)) return (TRUE);
+	if (ChessRayAttacker(sx, sy, 0, -1, attacking_side, CHESS_ROOK)) return (TRUE);
+	if (ChessRayAttacker(sx, sy, 1, 1, attacking_side, CHESS_BISHOP)) return (TRUE);
+	if (ChessRayAttacker(sx, sy, 1, -1, attacking_side, CHESS_BISHOP)) return (TRUE);
+	if (ChessRayAttacker(sx, sy, -1, 1, attacking_side, CHESS_BISHOP)) return (TRUE);
+	if (ChessRayAttacker(sx, sy, -1, -1, attacking_side, CHESS_BISHOP)) return (TRUE);
 	return (FALSE);
 };
 

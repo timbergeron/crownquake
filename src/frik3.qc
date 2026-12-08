@@ -111,10 +111,7 @@ float(float loc) GetX =
 
 float(float loc) GetY =
 {
-	local float x;
-
-	x = GetX(loc);
-	return ((loc - (x * 10)));
+	return ((loc - (floor((loc / 10)) * 10)));
 };
 
 float() TwoPlayersInGame =
@@ -549,6 +546,10 @@ void(string team_name) RemoveChessTeamPieces =
 	local entity trav;
 	local entity gone;
 
+	// A removed edict keeps its classname and owner until its slot is reused,
+	// so the get_king memo has to be dropped here rather than validated.
+	player1.cached_king = world;
+	player2.cached_king = world;
 	trav = find(world, chess_team, team_name);
 	while ((trav != world))
 	{
@@ -4184,19 +4185,30 @@ void() become_queen =
 	toent.nextthink = (time + 30);
 };
 
+// Called once per legality test, so the find() sweep over every edict in the
+// map is worth memoising. A king is never promoted, retyped or handed to the
+// other side, so the only way the memo can go bad is the entity being removed
+// and its slot reused; checking owner and classname covers that.
 entity(entity own) get_king =
 {
 	local entity trav;
 
+	if ((own == world))
+		return (world);
+	trav = own.cached_king;
+	if ((((trav != world) && (trav.owner == own)) && (trav.classname == "chess_king")))
+		return (trav);
 	trav = find(world, classname, "chess_king");
 	while ((trav != world))
 	{
 		if ((trav.owner == own))
 		{
+			own.cached_king = trav;
 			return (trav);
 		}
 		trav = find(trav, classname, "chess_king");
 	}
+	own.cached_king = world;
 	return (world);
 };
 
