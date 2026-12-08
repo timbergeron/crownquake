@@ -289,6 +289,8 @@ float menu_selected_bot_side;
 .entity menu_winner;
 .entity opponent;
 .entity cached_king;	// get_king memo; a king is never retyped or recoloured
+.float cached_ptype;	// ChessPieceType memo
+.string cached_ptype_class;	// classname the memo was derived from
 .vector last_vel;
 .float last_vel_x;
 .float last_vel_y;

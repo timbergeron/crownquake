@@ -59,23 +59,34 @@ void(float loc, entity occupant) ChessSetOccupant =
 	chess_board[loc] = occupant;
 };
 
+// Walking the classname chain cost up to six string compares, and the search
+// asks for a piece's type thousands of times per move. The answer is memoised
+// against the classname it came from, so promotion and the search's classname
+// restore invalidate it on their own and there is nothing to keep in step.
 float(entity piece) ChessPieceType =
 {
+	local float ptype;
+
 	if ((piece == world))
 		return (0);
+	if ((piece.cached_ptype_class == piece.classname))
+		return (piece.cached_ptype);
+	ptype = 0;
 	if ((piece.classname == "chess_pawn"))
-		return (CHESS_PAWN);
-	if ((piece.classname == "chess_knight"))
-		return (CHESS_KNIGHT);
-	if ((piece.classname == "chess_bishop"))
-		return (CHESS_BISHOP);
-	if ((piece.classname == "chess_rook"))
-		return (CHESS_ROOK);
-	if ((piece.classname == "chess_queen"))
-		return (CHESS_QUEEN);
-	if ((piece.classname == "chess_king"))
-		return (CHESS_KING);
-	return (0);
+		ptype = CHESS_PAWN;
+	else if ((piece.classname == "chess_knight"))
+		ptype = CHESS_KNIGHT;
+	else if ((piece.classname == "chess_bishop"))
+		ptype = CHESS_BISHOP;
+	else if ((piece.classname == "chess_rook"))
+		ptype = CHESS_ROOK;
+	else if ((piece.classname == "chess_queen"))
+		ptype = CHESS_QUEEN;
+	else if ((piece.classname == "chess_king"))
+		ptype = CHESS_KING;
+	piece.cached_ptype = ptype;
+	piece.cached_ptype_class = piece.classname;
+	return (ptype);
 };
 
 float(entity piece) ChessPieceLive =

@@ -45,11 +45,21 @@ void(entity side) ChessBotBuildPositionKey =
 {
 	local entity piece;
 	local entity mover;
+	local entity black_side;
 	local float x;
 	local float y;
 	local float code;
 	local float en_passant_loc;
 
+	// Identify black once rather than comparing every occupant's team string.
+	black_side = world;
+	if ((side != world))
+	{
+		if ((side.chess_team == "black"))
+			black_side = side;
+		else
+			black_side = side.opponent;
+	}
 	chess_bot_position_key1 = 17;
 	chess_bot_position_key2 = 29;
 	x = 1;
@@ -63,7 +73,7 @@ void(entity side) ChessBotBuildPositionKey =
 			if ((piece != world))
 			{
 				code = ChessPieceType(piece);
-				if ((piece.chess_team == "black"))
+				if (((black_side != world) && (piece.owner == black_side)))
 					code = (code + 6);
 				if (piece.hasmoved)
 					code = (code + 13);
@@ -77,7 +87,7 @@ void(entity side) ChessBotBuildPositionKey =
 		x = (x + 1);
 	}
 	code = 1;
-	if (((side != world) && (side.chess_team == "black")))
+	if (((side != world) && (side == black_side)))
 		code = 2;
 	en_passant_loc = 0;
 	if ((side != world))
@@ -239,15 +249,18 @@ float(entity pawn) ChessBotPawnStructureScore =
 	local float advance;
 	local float adjacent_pawn;
 	local float passed;
+	local float is_white;
 
+	is_white = (pawn.chess_team != "black");
 	score = 0;
 	x = GetX(pawn.location);
 	y = GetY(pawn.location);
-	advance = (y - 2);
-	if ((pawn.chess_team == "black"))
+	if (is_white)
+		advance = (y - 2);
+	else
 		advance = (7 - y);
 	// Doubled pawns obstruct one another and are harder to defend.
-	if ((pawn.chess_team == "white"))
+	if (is_white)
 		score = (score - ((chess_bot_white_pawns[x] - 1) * 8));
 	else
 		score = (score - ((chess_bot_black_pawns[x] - 1) * 8));
@@ -258,9 +271,12 @@ float(entity pawn) ChessBotPawnStructureScore =
 	{
 		if ((((file_num >= 1) && (file_num <= 8)) && (file_num != x)))
 		{
-			if (((pawn.chess_team == "white") && (chess_bot_white_pawns[file_num] > 0)))
-				adjacent_pawn = TRUE;
-			if (((pawn.chess_team == "black") && (chess_bot_black_pawns[file_num] > 0)))
+			if (is_white)
+			{
+				if ((chess_bot_white_pawns[file_num] > 0))
+					adjacent_pawn = TRUE;
+			}
+			else if ((chess_bot_black_pawns[file_num] > 0))
 				adjacent_pawn = TRUE;
 		}
 		file_num = (file_num + 1);
@@ -274,9 +290,12 @@ float(entity pawn) ChessBotPawnStructureScore =
 	{
 		if (((file_num >= 1) && (file_num <= 8)))
 		{
-			if (((pawn.chess_team == "white") && (chess_bot_black_pawn_max[file_num] > y)))
-				passed = FALSE;
-			if (((pawn.chess_team == "black") && (chess_bot_white_pawn_min[file_num] < y)))
+			if (is_white)
+			{
+				if ((chess_bot_black_pawn_max[file_num] > y))
+					passed = FALSE;
+			}
+			else if ((chess_bot_white_pawn_min[file_num] < y))
 				passed = FALSE;
 		}
 		file_num = (file_num + 1);
@@ -294,16 +313,11 @@ float(entity rook) ChessBotRookFileScore =
 	local float score;
 
 	x = GetX(rook.location);
-	if ((rook.chess_team == "white"))
-	{
+	if ((rook.chess_team != "black"))
 		own_pawn = (chess_bot_white_pawns[x] > 0);
-		any_pawn = ((chess_bot_white_pawns[x] + chess_bot_black_pawns[x]) > 0);
-	}
 	else
-	{
 		own_pawn = (chess_bot_black_pawns[x] > 0);
-		any_pawn = ((chess_bot_white_pawns[x] + chess_bot_black_pawns[x]) > 0);
-	}
+	any_pawn = ((chess_bot_white_pawns[x] + chess_bot_black_pawns[x]) > 0);
 	score = 0;
 	if (!own_pawn)
 		score = (score + 8);
@@ -351,39 +365,119 @@ float(entity king, float center) ChessBotKingSafetyScore =
 // Cheap mobility deliberately ignores pins and attacked king squares. Full
 // legal generation here would dominate leaf evaluation cost; occupancy-based
 // reach still identifies trapped and active pieces well enough for scoring.
-float(entity piece) ChessBotPseudoMobility =
+//
+// This walks the board directly instead of probing ChessCandidateLocation for
+// every candidate square. The candidate enumeration charges four function
+// calls and two floor builtins per probe, and a queen has 56 of them, which
+// made this the most expensive part of leaf evaluation by a wide margin. The
+// squares counted are the same ones: a ray stops at the first piece and counts
+// it only if it is an enemy.
+float(float x, float y, entity side) ChessBotStepMobility =
 {
 	local entity occupant;
+
+	if (!((((x >= 1) && (x <= 8)) && (y >= 1)) && (y <= 8)))
+		return (0);
+	occupant = chess_board[((x * 10) + y)];
+	if ((occupant == world))
+		return (1);
+	return ((occupant.owner != side));
+};
+
+float(float x, float y, float dx, float dy, entity side) ChessBotRayMobility =
+{
+	local entity occupant;
+	local float count;
+
+	count = 0;
+	x = (x + dx);
+	y = (y + dy);
+	while (((((x >= 1) && (x <= 8)) && (y >= 1)) && (y <= 8)))
+	{
+		occupant = chess_board[((x * 10) + y)];
+		if ((occupant != world))
+		{
+			if ((occupant.owner != side))
+				count = (count + 1);
+			return (count);
+		}
+		count = (count + 1);
+		x = (x + dx);
+		y = (y + dy);
+	}
+	return (count);
+};
+
+float(entity piece) ChessBotPseudoMobility =
+{
+	local entity side;
 	local float piece_type;
-	local float candidate;
-	local float candidate_count;
-	local float to_loc;
+	local float x;
+	local float y;
 	local float mobility;
+	local float direction;
 
 	piece_type = ChessPieceType(piece);
-	candidate_count = ChessCandidateCount(piece);
-	candidate = 1;
+	side = piece.owner;
+	x = GetX(piece.location);
+	y = GetY(piece.location);
 	mobility = 0;
-	while ((candidate <= candidate_count))
+
+	if ((piece_type == CHESS_PAWN))
 	{
-		to_loc = ChessCandidateLocation(piece, candidate);
-		if (ChessLocOnBoard(to_loc))
-		{
-			occupant = ChessOccupantAt(to_loc);
-			if ((piece_type == CHESS_PAWN))
-			{
-				if (ChessPseudoLegalMove(piece, to_loc))
-					mobility = (mobility + 1);
-			}
-			else if (!((piece_type == CHESS_KING) && (candidate > 8)))
-			{
-				if (((occupant == world) || (occupant.owner != piece.owner)))
-					mobility = (mobility + 1);
-			}
-		}
-		if (ChessCandidateEndsRay(piece, candidate, to_loc))
-			candidate = (ceil((candidate / 7)) * 7);
-		candidate = (candidate + 1);
+		// Pawn reach depends on en passant and the double-step rules, so ask
+		// the pseudo-legal test; there are only ever four squares to check.
+		direction = 1;
+		if ((piece.chess_team == "black"))
+			direction = -1;
+		if (ChessPseudoLegalMove(piece, ((x * 10) + y + direction)))
+			mobility = (mobility + 1);
+		if (ChessPseudoLegalMove(piece, ((x * 10) + y + (direction * 2))))
+			mobility = (mobility + 1);
+		if (ChessPseudoLegalMove(piece, (((x - 1) * 10) + y + direction)))
+			mobility = (mobility + 1);
+		if (ChessPseudoLegalMove(piece, (((x + 1) * 10) + y + direction)))
+			mobility = (mobility + 1);
+		return (mobility);
+	}
+	if ((piece_type == CHESS_KNIGHT))
+	{
+		mobility = (mobility + ChessBotStepMobility((x + 2), (y + 1), side));
+		mobility = (mobility + ChessBotStepMobility((x + 2), (y - 1), side));
+		mobility = (mobility + ChessBotStepMobility((x - 2), (y + 1), side));
+		mobility = (mobility + ChessBotStepMobility((x - 2), (y - 1), side));
+		mobility = (mobility + ChessBotStepMobility((x + 1), (y + 2), side));
+		mobility = (mobility + ChessBotStepMobility((x + 1), (y - 2), side));
+		mobility = (mobility + ChessBotStepMobility((x - 1), (y + 2), side));
+		mobility = (mobility + ChessBotStepMobility((x - 1), (y - 2), side));
+		return (mobility);
+	}
+	if ((piece_type == CHESS_KING))
+	{
+		// Castling destinations are deliberately not counted as reach.
+		mobility = (mobility + ChessBotStepMobility((x + 1), y, side));
+		mobility = (mobility + ChessBotStepMobility((x - 1), y, side));
+		mobility = (mobility + ChessBotStepMobility(x, (y + 1), side));
+		mobility = (mobility + ChessBotStepMobility(x, (y - 1), side));
+		mobility = (mobility + ChessBotStepMobility((x + 1), (y + 1), side));
+		mobility = (mobility + ChessBotStepMobility((x + 1), (y - 1), side));
+		mobility = (mobility + ChessBotStepMobility((x - 1), (y + 1), side));
+		mobility = (mobility + ChessBotStepMobility((x - 1), (y - 1), side));
+		return (mobility);
+	}
+	if (((piece_type == CHESS_ROOK) || (piece_type == CHESS_QUEEN)))
+	{
+		mobility = (mobility + ChessBotRayMobility(x, y, 1, 0, side));
+		mobility = (mobility + ChessBotRayMobility(x, y, -1, 0, side));
+		mobility = (mobility + ChessBotRayMobility(x, y, 0, 1, side));
+		mobility = (mobility + ChessBotRayMobility(x, y, 0, -1, side));
+	}
+	if (((piece_type == CHESS_BISHOP) || (piece_type == CHESS_QUEEN)))
+	{
+		mobility = (mobility + ChessBotRayMobility(x, y, 1, 1, side));
+		mobility = (mobility + ChessBotRayMobility(x, y, 1, -1, side));
+		mobility = (mobility + ChessBotRayMobility(x, y, -1, 1, side));
+		mobility = (mobility + ChessBotRayMobility(x, y, -1, -1, side));
 	}
 	return (mobility);
 };
@@ -396,6 +490,7 @@ float(entity piece) ChessBotPositionalScore =
 	local float y;
 	local float center;
 	local float mobility;
+	local float is_white;
 
 	piece_type = ChessPieceType(piece);
 	score = ChessMaterialValue(piece);
@@ -406,7 +501,8 @@ float(entity piece) ChessBotPositionalScore =
 		center = 0;
 	if ((piece_type == CHESS_PAWN))
 	{
-		if ((piece.chess_team == "white"))
+		is_white = (piece.chess_team != "black");
+		if (is_white)
 			score = (score + ((y - 2) * 5));
 		else
 			score = (score + ((7 - y) * 5));
@@ -420,7 +516,8 @@ float(entity piece) ChessBotPositionalScore =
 		score = (score + (center * 3));
 	else if ((piece_type == CHESS_ROOK))
 	{
-		if ((((piece.chess_team == "white") && (y == 7)) || ((piece.chess_team == "black") && (y == 2))))
+		is_white = (piece.chess_team != "black");
+		if (((is_white && (y == 7)) || (!is_white && (y == 2))))
 			score = (score + 12);
 		score = (score + ChessBotRookFileScore(piece));
 	}
