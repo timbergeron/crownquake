@@ -1776,7 +1776,9 @@ float() ChessBotProcessRootMove =
 	chess_bot_abort = FALSE;
 	chess_move_top = chess_bot_root_end;
 	chess_bot_mover_in_check = chess_bot_root_in_check;
-	score = ChessBotScoreMove(chess_bot_side, piece, to_loc, promotion, chess_bot_iteration_depth, chess_bot_root_alpha, 100000, 0);
+	// Cutoffs only bound a score from above, so a worse move can come back equal
+	// to alpha. Searching from one below it makes a tie with the best move real.
+	score = ChessBotScoreMove(chess_bot_side, piece, to_loc, promotion, chess_bot_iteration_depth, (chess_bot_root_alpha - 1), 100000, 0);
 	if (chess_bot_abort)
 		return (-1);
 	if ((score != CHESS_BOT_INVALID))
