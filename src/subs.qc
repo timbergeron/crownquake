@@ -378,6 +378,7 @@ float(entity side_owner) CheckersSideHasLegalMove;
 void() CheckCheckersGameOver;
 void(entity plyr) UpdateMonsterColors;
 entity(entity own) get_king;
+void() ForgetKings;
 void(entity ent, string msg) mycentreprint;
 void(entity ent, string cmd) mystuffcmd;
 void(float screen) Menu_Open;

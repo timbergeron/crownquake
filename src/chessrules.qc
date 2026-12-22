@@ -108,8 +108,7 @@ void() ChessRebuildOccupancy =
 
 	// Pieces may have been removed and their edicts reused since the last
 	// rebuild, so the get_king memo cannot be trusted across one.
-	player1.cached_king = world;
-	player2.cached_king = world;
+	ForgetKings();
 	ChessClearOccupancy();
 	piece = find(world, chess_team, "white");
 	while ((piece != world))

@@ -539,6 +539,16 @@ float(entity ent) IsChessBoardPiece =
 	return (FALSE);
 };
 
+// The board is first spawned while only one side has joined, and writing a field
+// of world is a fatal error in most engines, so each side has to be checked.
+void() ForgetKings =
+{
+	if ((player1 != world))
+		player1.cached_king = world;
+	if ((player2 != world))
+		player2.cached_king = world;
+};
+
 void(string team_name) RemoveChessTeamPieces =
 {
 	local entity trav;
@@ -546,8 +556,7 @@ void(string team_name) RemoveChessTeamPieces =
 
 	// A removed edict keeps its classname and owner until its slot is reused,
 	// so the get_king memo has to be dropped here rather than validated.
-	player1.cached_king = world;
-	player2.cached_king = world;
+	ForgetKings();
 	trav = find(world, chess_team, team_name);
 	while ((trav != world))
 	{
