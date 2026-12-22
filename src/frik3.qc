@@ -549,6 +549,46 @@ void() ForgetKings =
 		player2.cached_king = world;
 };
 
+void(entity side) LinkSidePieces =
+{
+	local entity piece;
+	local entity last;
+	local float dir;
+
+	if ((side == world))
+		return;
+	dir = -1;
+	if ((side.chess_team == "white"))
+		dir = 1;
+	side.piece_first = world;
+	last = world;
+	piece = find(world, chess_team, side.chess_team);
+	while ((piece != world))
+	{
+		if (((piece.flags & FL_MONSTER) && (piece.health > 0)))
+		{
+			piece.piece_dir = dir;
+			piece.piece_next = world;
+			if ((last == world))
+				side.piece_first = piece;
+			else
+				last.piece_next = piece;
+			last = piece;
+		}
+		piece = find(piece, chess_team, side.chess_team);
+	}
+};
+
+// Threads each side's live pieces onto a list so a search can walk them without
+// find() comparing the team string of every entity in the map. The order is
+// find() order, which move ordering depends on. A piece captured during the
+// search stays linked, so walkers must still test health.
+void() LinkLivePieces =
+{
+	LinkSidePieces(player1);
+	LinkSidePieces(player2);
+};
+
 void(string team_name) RemoveChessTeamPieces =
 {
 	local entity trav;
@@ -957,17 +997,162 @@ float(entity side_owner) CheckersAnyCaptureAvailable =
 	return (CheckersFirstCapturePiece(side_owner) != world);
 };
 
-// Cached form of the above for the bot search. Whether a side has a mandatory
-// capture depends only on the side and the current board, but move generation
-// asks it once per candidate (~96 times per node), each time re-scanning every
-// piece. The cache collapses that to one scan per node; it is only trusted while
-// a search is running (checkers_bot_capture_cache_on) and is invalidated on every
-// make/unmake so it can never return a stale answer.
+// ---------------------------------------------------------------------------
+// Bot search board. While checkers_bot_board_on is set, chess_board mirrors the
+// position and each side's pieces are on its piece list, so the helpers below
+// need neither find() nor EntityAtLoc's team sweeps. The search keeps both in
+// step as it makes and unmakes moves. Rules code outside the search works from
+// the entities and must not call the helpers that assume the board.
+// ---------------------------------------------------------------------------
+
+void() CheckersBotPositionChanged =
+{
+	checkers_bot_capture_valid = FALSE;
+	checkers_bot_signature_valid = FALSE;
+	checkers_bot_occurrences_valid = FALSE;
+};
+
+void() CheckersBotBeginBoard =
+{
+	local entity side;
+	local entity piece;
+
+	LinkLivePieces();
+	ChessClearOccupancy();
+	side = player1;
+	while ((side != world))
+	{
+		piece = side.piece_first;
+		while ((piece != world))
+		{
+			if (CheckersOnBoard(piece.location))
+				chess_board[piece.location] = piece;
+			piece = piece.piece_next;
+		}
+		if ((side == player1))
+			side = player2;
+		else
+			side = world;
+	}
+	CheckersBotPositionChanged();
+	checkers_bot_board_on = TRUE;
+};
+
+void() CheckersBotEndBoard =
+{
+	checkers_bot_board_on = FALSE;
+	CheckersBotPositionChanged();
+};
+
+// Can a piece of this side on (x, y) jump in direction (dx, dy)?
+float(float x, float y, float dx, float dy, entity side) CheckersBotJumpOpen =
+{
+	local entity over;
+	local float to_x;
+	local float to_y;
+
+	to_x = (x + (dx * 2));
+	to_y = (y + (dy * 2));
+	if ((((to_x < 1) || (to_x > 8)) || ((to_y < 1) || (to_y > 8))))
+		return (FALSE);
+	over = chess_board[(((x + dx) * 10) + (y + dy))];
+	if (((over == world) || (over.owner == side)))
+		return (FALSE);
+	return ((chess_board[((to_x * 10) + to_y)] == world));
+};
+
+// Can a piece on (x, y) step onto the square (dx, dy) away?
+float(float x, float y, float dx, float dy) CheckersBotStepOpen =
+{
+	x = (x + dx);
+	y = (y + dy);
+	if ((((x < 1) || (x > 8)) || ((y < 1) || (y > 8))))
+		return (FALSE);
+	return ((chess_board[((x * 10) + y)] == world));
+};
+
+float(entity piece) CheckersBotPieceCanJump =
+{
+	local entity side;
+	local float x;
+	local float y;
+	local float dir;
+
+	x = floor((piece.location / 10));
+	y = (piece.location - (x * 10));
+	side = piece.owner;
+	dir = piece.piece_dir;
+	if (CheckersBotJumpOpen(x, y, 1, dir, side)) return (TRUE);
+	if (CheckersBotJumpOpen(x, y, -1, dir, side)) return (TRUE);
+	if (!piece.isking)
+		return (FALSE);
+	if (CheckersBotJumpOpen(x, y, 1, -dir, side)) return (TRUE);
+	return (CheckersBotJumpOpen(x, y, -1, -dir, side));
+};
+
+float(entity piece) CheckersBotStepCount =
+{
+	local float x;
+	local float y;
+	local float dir;
+	local float steps;
+
+	x = floor((piece.location / 10));
+	y = (piece.location - (x * 10));
+	dir = piece.piece_dir;
+	steps = (CheckersBotStepOpen(x, y, 1, dir) + CheckersBotStepOpen(x, y, -1, dir));
+	if (piece.isking)
+		steps = (steps + CheckersBotStepOpen(x, y, 1, -dir) + CheckersBotStepOpen(x, y, -1, -dir));
+	return (steps);
+};
+
+float(entity side) CheckersBotSideCanMove =
+{
+	local entity piece;
+
+	piece = side.piece_first;
+	while ((piece != world))
+	{
+		if ((piece.health > 0))
+		{
+			if (CheckersBotStepCount(piece))
+				return (TRUE);
+			if (CheckersBotPieceCanJump(piece))
+				return (TRUE);
+		}
+		piece = piece.piece_next;
+	}
+	return (FALSE);
+};
+
+// Whether a side has a mandatory capture depends only on the side and the
+// board, but move generation and quiescence both ask, so the answer is kept
+// until the next make or unmake.
 float(entity side_owner) CheckersBotSideHasCapture =
 {
-	if (((checkers_bot_capture_cache_on && checkers_bot_capture_valid) && (checkers_bot_capture_side == side_owner)))
+	local entity piece;
+
+	if (!checkers_bot_board_on)
+		return (CheckersAnyCaptureAvailable(side_owner));
+	if ((checkers_bot_capture_valid && (checkers_bot_capture_side == side_owner)))
 		return (checkers_bot_capture_value);
-	checkers_bot_capture_value = (CheckersFirstCapturePiece(side_owner) != world);
+	checkers_bot_capture_value = FALSE;
+	piece = side_owner.piece_first;
+	while ((piece != world))
+	{
+		if ((piece.health > 0))
+		{
+			if (CheckersBotPieceCanJump(piece))
+			{
+				checkers_bot_capture_value = TRUE;
+				piece = world;
+			}
+			else
+				piece = piece.piece_next;
+		}
+		else
+			piece = piece.piece_next;
+	}
 	checkers_bot_capture_side = side_owner;
 	checkers_bot_capture_valid = TRUE;
 	return (checkers_bot_capture_value);
@@ -1007,66 +1192,90 @@ float(entity side) CheckersSideCode =
 	return (2);
 };
 
-void() CheckersBuildPositionSignature =
+float checkers_sign_men_low;
+float checkers_sign_men_high;
+float checkers_sign_kings_low;
+float checkers_sign_kings_high;
+
+void(entity piece) CheckersSignPiece =
+{
+	local float square;
+	local float bit_index;
+
+	// Each of the 32 dark squares is one bit, split into two 16-bit halves.
+	if ((piece.sig_loc != piece.location))
+	{
+		square = floor(((((GetX(piece.location) - 1) * 8) + (GetY(piece.location) - 1)) / 2));
+		piece.sig_half = floor((square / 16));
+		bit_index = (square - (piece.sig_half * 16));
+		piece.sig_bit = 1;
+		while ((bit_index > 0))
+		{
+			piece.sig_bit = (piece.sig_bit * 2);
+			bit_index = (bit_index - 1);
+		}
+		piece.sig_loc = piece.location;
+	}
+	if (piece.isking)
+	{
+		if (piece.sig_half)
+			checkers_sign_kings_high = (checkers_sign_kings_high + piece.sig_bit);
+		else
+			checkers_sign_kings_low = (checkers_sign_kings_low + piece.sig_bit);
+	}
+	else if (piece.sig_half)
+		checkers_sign_men_high = (checkers_sign_men_high + piece.sig_bit);
+	else
+		checkers_sign_men_low = (checkers_sign_men_low + piece.sig_bit);
+};
+
+void(string team_name) CheckersSignSide =
 {
 	local entity piece;
-	local float i;
-	local float square;
-	local float half;
-	local float bit_index;
-	local float bit;
-	local float bucket;
 
-	i = 0;
-	while ((i < 8))
+	checkers_sign_men_low = 0;
+	checkers_sign_men_high = 0;
+	checkers_sign_kings_low = 0;
+	checkers_sign_kings_high = 0;
+	if (checkers_bot_board_on)
 	{
-		checkers_signature[i] = 0;
-		i = (i + 1);
+		piece = player1;
+		if ((player1.chess_team != team_name))
+			piece = player2;
+		piece = piece.piece_first;
+		while ((piece != world))
+		{
+			if ((piece.health > 0))
+				CheckersSignPiece(piece);
+			piece = piece.piece_next;
+		}
+		return;
 	}
-	piece = find(world, chess_team, "white");
+	piece = find(world, chess_team, team_name);
 	while ((piece != world))
 	{
 		if ((((piece.flags & FL_MONSTER) && (piece.health > 0)) && piece.ischecker))
-		{
-			square = floor(((((GetX(piece.location) - 1) * 8) + (GetY(piece.location) - 1)) / 2));
-			half = floor((square / 16));
-			bit_index = (square - (half * 16));
-			bit = 1;
-			i = 0;
-			while ((i < bit_index))
-			{
-				bit = (bit * 2);
-				i = (i + 1);
-			}
-			bucket = half;
-			if (piece.isking)
-				bucket = (bucket + 2);
-			checkers_signature[bucket] = (checkers_signature[bucket] + bit);
-		}
-		piece = find(piece, chess_team, "white");
+			CheckersSignPiece(piece);
+		piece = find(piece, chess_team, team_name);
 	}
-	piece = find(world, chess_team, "black");
-	while ((piece != world))
-	{
-		if ((((piece.flags & FL_MONSTER) && (piece.health > 0)) && piece.ischecker))
-		{
-			square = floor(((((GetX(piece.location) - 1) * 8) + (GetY(piece.location) - 1)) / 2));
-			half = floor((square / 16));
-			bit_index = (square - (half * 16));
-			bit = 1;
-			i = 0;
-			while ((i < bit_index))
-			{
-				bit = (bit * 2);
-				i = (i + 1);
-			}
-			bucket = (4 + half);
-			if (piece.isking)
-				bucket = (bucket + 2);
-			checkers_signature[bucket] = (checkers_signature[bucket] + bit);
-		}
-		piece = find(piece, chess_team, "black");
-	}
+};
+
+void() CheckersBuildPositionSignature =
+{
+	// The search asks for the signature of one position several times over.
+	if ((checkers_bot_board_on && checkers_bot_signature_valid))
+		return;
+	CheckersSignSide("white");
+	checkers_signature[0] = checkers_sign_men_low;
+	checkers_signature[1] = checkers_sign_men_high;
+	checkers_signature[2] = checkers_sign_kings_low;
+	checkers_signature[3] = checkers_sign_kings_high;
+	CheckersSignSide("black");
+	checkers_signature[4] = checkers_sign_men_low;
+	checkers_signature[5] = checkers_sign_men_high;
+	checkers_signature[6] = checkers_sign_kings_low;
+	checkers_signature[7] = checkers_sign_kings_high;
+	checkers_bot_signature_valid = checkers_bot_board_on;
 };
 
 float(float slot, float side_code) CheckersHistoryPositionMatches =
@@ -1234,6 +1443,8 @@ float(entity side) CheckersBotPositionOccurrenceCount =
 
 	if ((side == world))
 		return (0);
+	if ((checkers_bot_occurrences_valid && (checkers_bot_occurrences_side == side)))
+		return (checkers_bot_occurrences);
 	CheckersBuildPositionSignature();
 	side_code = CheckersSideCode(side);
 	slot = 0;
@@ -1251,6 +1462,9 @@ float(entity side) CheckersBotPositionOccurrenceCount =
 			count = (count + 1);
 		slot = (slot + 1);
 	}
+	checkers_bot_occurrences = count;
+	checkers_bot_occurrences_side = side;
+	checkers_bot_occurrences_valid = checkers_bot_board_on;
 	return (count);
 };
 
@@ -1293,6 +1507,11 @@ void(entity side) CheckersBotPushPosition =
 	checkers_bot_context_key1[(slot + 1)] = context1;
 	checkers_bot_context_key2[(slot + 1)] = context2;
 	checkers_bot_path_count = (checkers_bot_path_count + 1);
+	// The position just pushed is one more occurrence of itself.
+	if ((checkers_bot_occurrences_valid && (checkers_bot_occurrences_side == side)))
+		checkers_bot_occurrences = (checkers_bot_occurrences + 1);
+	else
+		checkers_bot_occurrences_valid = FALSE;
 };
 
 float(entity ent) CheckersMaybePromote =
@@ -1670,46 +1889,20 @@ float(entity side, entity forced_piece, entity piece, float loc) CheckersBotMove
 	return (CheckersCanStepTo(piece, loc));
 };
 
-float(entity piece) CheckersBotPieceLive =
-{
-	if ((piece == world))
-		return (FALSE);
-	return (((piece.flags & FL_MONSTER) && (piece.health > 0)) && piece.ischecker);
-};
-
 float(entity side, float loc) CheckersBotFriendlyManAt =
 {
 	local entity piece;
 
-	piece = EntityAtLoc(loc);
-	if (!CheckersBotPieceLive(piece))
+	piece = chess_board[loc];
+	if ((piece == world))
 		return (FALSE);
-	return ((piece.owner == side) && !piece.isking);
+	return (((piece.owner == side) && !piece.isking));
 };
 
-float(entity side, float total_pieces) CheckersBotBackRankScore =
+float(float guards, float total_pieces) CheckersBotBackRankScore =
 {
-	local entity piece;
-	local float home_rank;
-	local float guards;
 	local float score;
 
-	if ((side == world))
-		return (0);
-	if ((side.chess_team == "white"))
-		home_rank = 1;
-	else
-		home_rank = 8;
-	piece = find(world, chess_team, side.chess_team);
-	while ((piece != world))
-	{
-		if ((CheckersBotPieceLive(piece) && !piece.isking))
-		{
-			if ((GetY(piece.location) == home_rank))
-				guards = (guards + 1);
-		}
-		piece = find(piece, chess_team, side.chess_team);
-	}
 	if ((guards > 2))
 		guards = 2;
 	score = (guards * 3);
@@ -1722,83 +1915,36 @@ float(entity side, float total_pieces) CheckersBotBackRankScore =
 
 float(entity side) CheckersBotDoubleCornerScore =
 {
-	local float anchor;
-	local float support1;
-	local float support2;
-
-	if ((side == world))
-		return (0);
 	// Standard squares 1/5-6 and their reflection form the double corners.
 	if ((side.chess_team == "white"))
 	{
-		anchor = 71;
-		support1 = 62;
-		support2 = 82;
+		if (!CheckersBotFriendlyManAt(side, 71))
+			return (0);
+		if ((CheckersBotFriendlyManAt(side, 62) || CheckersBotFriendlyManAt(side, 82)))
+			return (7);
+		return (2);
 	}
-	else
-	{
-		anchor = 28;
-		support1 = 17;
-		support2 = 37;
-	}
-	if (!CheckersBotFriendlyManAt(side, anchor))
+	if (!CheckersBotFriendlyManAt(side, 28))
 		return (0);
-	if ((CheckersBotFriendlyManAt(side, support1) || CheckersBotFriendlyManAt(side, support2)))
+	if ((CheckersBotFriendlyManAt(side, 17) || CheckersBotFriendlyManAt(side, 37)))
 		return (7);
 	return (2);
 };
 
-float(entity piece) CheckersBotMobilityScore =
+// odd_rank_pieces counts both sides' pieces standing on odd ranks.
+float(entity side_to_move, float odd_rank_pieces, float own_count, float opponent_count, float total_pieces) CheckersBotOppositionScore =
 {
-	local float moves;
-
-	if (!CheckersBotPieceLive(piece))
-		return (0);
-	if (CheckersCanStepTo(piece, (piece.location + 11))) moves = (moves + 1);
-	if (CheckersCanStepTo(piece, (piece.location - 9))) moves = (moves + 1);
-	if (CheckersCanStepTo(piece, (piece.location + 9))) moves = (moves + 1);
-	if (CheckersCanStepTo(piece, (piece.location - 11))) moves = (moves + 1);
-	return (moves * 2);
-};
-
-float(entity side_to_move, float own_count, float opponent_count, float total_pieces) CheckersBotOppositionScore =
-{
-	local entity piece;
-	local float target_odd_rank;
 	local float pieces_in_system;
-	local float rank;
-	local float rank_is_odd;
 	local float system_is_odd;
 	local float white_has_opposition;
 	local float bonus;
 
 	if ((((side_to_move == world) || (own_count != opponent_count)) || (total_pieces > 10)))
 		return (0);
-	target_odd_rank = (side_to_move.chess_team == "white");
-	piece = find(world, chess_team, "white");
-	while ((piece != world))
-	{
-		if (CheckersBotPieceLive(piece))
-		{
-			rank = GetY(piece.location);
-			rank_is_odd = (rank - (floor((rank / 2)) * 2));
-			if ((rank_is_odd == target_odd_rank))
-				pieces_in_system = (pieces_in_system + 1);
-		}
-		piece = find(piece, chess_team, "white");
-	}
-	piece = find(world, chess_team, "black");
-	while ((piece != world))
-	{
-		if (CheckersBotPieceLive(piece))
-		{
-			rank = GetY(piece.location);
-			rank_is_odd = (rank - (floor((rank / 2)) * 2));
-			if ((rank_is_odd == target_odd_rank))
-				pieces_in_system = (pieces_in_system + 1);
-		}
-		piece = find(piece, chess_team, "black");
-	}
+	if ((side_to_move.chess_team == "white"))
+		pieces_in_system = odd_rank_pieces;
+	else
+		pieces_in_system = (total_pieces - odd_rank_pieces);
 	system_is_odd = (pieces_in_system - (floor((pieces_in_system / 2)) * 2));
 	if ((side_to_move.chess_team == "white"))
 		white_has_opposition = system_is_odd;
@@ -1836,18 +1982,18 @@ float(entity hunter, entity prey, float hunter_count, float prey_count, float to
 		return (0);
 	if ((hunter_count <= prey_count))
 		return (0);
-	target = find(world, chess_team, prey.chess_team);
-	while (((target != world) && !CheckersBotPieceLive(target)))
-		target = find(target, chess_team, prey.chess_team);
+	target = prey.piece_first;
+	while (((target != world) && (target.health <= 0)))
+		target = target.piece_next;
 	if ((target == world))
 		return (0);
 	target_x = GetX(target.location);
 	target_y = GetY(target.location);
 	nearest = 99;
-	piece = find(world, chess_team, hunter.chess_team);
+	piece = hunter.piece_first;
 	while ((piece != world))
 	{
-		if ((CheckersBotPieceLive(piece) && piece.isking))
+		if (((piece.health > 0) && piece.isking))
 		{
 			kings = (kings + 1);
 			distance = (fabs((GetX(piece.location) - target_x)) + fabs((GetY(piece.location) - target_y)));
@@ -1858,7 +2004,7 @@ float(entity hunter, entity prey, float hunter_count, float prey_count, float to
 			if ((GetY(piece.location) < target_y)) below = TRUE;
 			if ((GetY(piece.location) > target_y)) above = TRUE;
 		}
-		piece = find(piece, chess_team, hunter.chess_team);
+		piece = piece.piece_next;
 	}
 	if (!kings)
 		return (0);
@@ -1871,133 +2017,138 @@ float(entity hunter, entity prey, float hunter_count, float prey_count, float to
 	return (score);
 };
 
-float(entity piece, float tempo_weight) CheckersBotPieceScore =
-{
-	local float score;
-	local float locx;
-	local float locy;
-	local float progress;
+// Results of CheckersBotScanSide.
+float checkers_scan_men;
+float checkers_scan_kings;
+float checkers_scan_progress;	// ranks advanced, summed over men
+float checkers_scan_guards;	// men still on their home rank
+float checkers_scan_odd_ranks;	// pieces standing on odd ranks
+float checkers_scan_score;	// everything that needs no other piece count
+float checkers_scan_can_move;
 
-	if (!CheckersBotPieceLive(piece))
-		return (0);
-	locx = GetX(piece.location);
-	locy = GetY(piece.location);
-	if (piece.isking)
-		score = 175;
-	else
+// Gathers all that static evaluation needs to know about one side in a single
+// walk of its pieces.
+void(entity side) CheckersBotScanSide =
+{
+	local entity piece;
+	local float x;
+	local float y;
+	local float steps;
+	local float rank;
+
+	checkers_scan_men = 0;
+	checkers_scan_kings = 0;
+	checkers_scan_progress = 0;
+	checkers_scan_guards = 0;
+	checkers_scan_odd_ranks = 0;
+	checkers_scan_score = 0;
+	checkers_scan_can_move = FALSE;
+	piece = side.piece_first;
+	while ((piece != world))
 	{
-		score = 100;
-		if ((piece.chess_team == "white"))
-			progress = (locy - 1);
-		else
-			progress = (8 - locy);
-		score = (score + (progress * tempo_weight));
+		if ((piece.health > 0))
+		{
+			x = floor((piece.location / 10));
+			y = (piece.location - (x * 10));
+			if ((y != (floor((y / 2)) * 2)))
+				checkers_scan_odd_ranks = (checkers_scan_odd_ranks + 1);
+			if (piece.isking)
+			{
+				checkers_scan_kings = (checkers_scan_kings + 1);
+				checkers_scan_score = (checkers_scan_score + 175);
+				if ((((x >= 3) && (x <= 6)) && ((y >= 3) && (y <= 6))))
+					checkers_scan_score = (checkers_scan_score + 8);
+				else if ((((x == 1) || (x == 8)) || ((y == 1) || (y == 8))))
+					checkers_scan_score = (checkers_scan_score - 5);
+			}
+			else
+			{
+				checkers_scan_men = (checkers_scan_men + 1);
+				checkers_scan_score = (checkers_scan_score + 100);
+				rank = (y - 1);
+				if ((piece.piece_dir < 0))
+					rank = (8 - y);
+				checkers_scan_progress = (checkers_scan_progress + rank);
+				if ((rank == 0))
+					checkers_scan_guards = (checkers_scan_guards + 1);
+				if ((((x >= 3) && (x <= 6)) && ((y >= 3) && (y <= 6))))
+					checkers_scan_score = (checkers_scan_score + 3);
+				else if ((((x == 1) || (x == 8)) || ((y == 1) || (y == 8))))
+					checkers_scan_score = (checkers_scan_score - 1);
+			}
+			if (CheckersBotPieceCanJump(piece))
+			{
+				checkers_scan_score = (checkers_scan_score + 16);
+				checkers_scan_can_move = TRUE;
+			}
+			steps = CheckersBotStepCount(piece);
+			if (steps)
+			{
+				checkers_scan_score = (checkers_scan_score + (steps * 2));
+				checkers_scan_can_move = TRUE;
+			}
+		}
+		piece = piece.piece_next;
 	}
-	if (((locx >= 3) && (locx <= 6)) && ((locy >= 3) && (locy <= 6)))
-	{
-		if (piece.isking)
-			score = (score + 8);
-		else
-			score = (score + 3);
-	}
-	if ((((locx == 1) || (locx == 8)) || (locy == 1)) || (locy == 8))
-	{
-		if (piece.isking)
-			score = (score - 5);
-		else
-			score = (score - 1);
-	}
-	if (CheckersPieceCanJump(piece))
-		score = (score + 16);
-	return (score);
 };
 
 float(entity side_to_move) CheckersBotEvaluate =
 {
-	local entity trav;
+	local entity other_side;
 	local float score;
+	local float own_score;
 	local float own_men;
 	local float own_kings;
-	local float opponent_men;
-	local float opponent_kings;
+	local float own_progress;
+	local float own_guards;
+	local float own_odd_ranks;
 	local float own_count;
 	local float opponent_count;
 	local float total_pieces;
 	local float total_men;
 	local float own_material;
 	local float opponent_material;
-	local float material_difference;
 	local float tempo_weight;
 
 	if (((checkers_bot_side == world) || (checkers_bot_side.opponent == world)))
 		return (0);
-	if (!CheckersSideHasLegalMove(checkers_bot_side))
+	other_side = checkers_bot_side.opponent;
+	CheckersBotScanSide(checkers_bot_side);
+	if (!checkers_scan_can_move)
 		return (-90000);
-	if (!CheckersSideHasLegalMove(checkers_bot_side.opponent))
+	own_score = checkers_scan_score;
+	own_men = checkers_scan_men;
+	own_kings = checkers_scan_kings;
+	own_progress = checkers_scan_progress;
+	own_guards = checkers_scan_guards;
+	own_odd_ranks = checkers_scan_odd_ranks;
+	CheckersBotScanSide(other_side);
+	if (!checkers_scan_can_move)
 		return (90000);
-	trav = find(world, chess_team, checkers_bot_side.chess_team);
-	while ((trav != world))
-	{
-		if (CheckersBotPieceLive(trav))
-		{
-			if (trav.isking) own_kings = (own_kings + 1);
-			else own_men = (own_men + 1);
-		}
-		trav = find(trav, chess_team, checkers_bot_side.chess_team);
-	}
-	trav = find(world, chess_team, checkers_bot_side.opponent.chess_team);
-	while ((trav != world))
-	{
-		if (CheckersBotPieceLive(trav))
-		{
-			if (trav.isking) opponent_kings = (opponent_kings + 1);
-			else opponent_men = (opponent_men + 1);
-		}
-		trav = find(trav, chess_team, checkers_bot_side.opponent.chess_team);
-	}
 	own_count = (own_men + own_kings);
-	opponent_count = (opponent_men + opponent_kings);
+	opponent_count = (checkers_scan_men + checkers_scan_kings);
 	total_pieces = (own_count + opponent_count);
-	total_men = (own_men + opponent_men);
+	total_men = (own_men + checkers_scan_men);
 	if ((total_men >= 16)) tempo_weight = 2;
 	else if ((total_men >= 9)) tempo_weight = 1;
 	else tempo_weight = 3;
-	trav = find(world, chess_team, checkers_bot_side.chess_team);
-	while ((trav != world))
-	{
-		if (CheckersBotPieceLive(trav))
-		{
-			score = (score + CheckersBotPieceScore(trav, tempo_weight));
-			score = (score + CheckersBotMobilityScore(trav));
-		}
-		trav = find(trav, chess_team, checkers_bot_side.chess_team);
-	}
-	trav = find(world, chess_team, checkers_bot_side.opponent.chess_team);
-	while ((trav != world))
-	{
-		if (CheckersBotPieceLive(trav))
-		{
-			score = (score - CheckersBotPieceScore(trav, tempo_weight));
-			score = (score - CheckersBotMobilityScore(trav));
-		}
-		trav = find(trav, chess_team, checkers_bot_side.opponent.chess_team);
-	}
-	score = (score + CheckersBotBackRankScore(checkers_bot_side, total_pieces));
-	score = (score - CheckersBotBackRankScore(checkers_bot_side.opponent, total_pieces));
+	score = (own_score - checkers_scan_score);
+	score = (score + ((own_progress - checkers_scan_progress) * tempo_weight));
+	score = (score + CheckersBotBackRankScore(own_guards, total_pieces));
+	score = (score - CheckersBotBackRankScore(checkers_scan_guards, total_pieces));
 	score = (score + CheckersBotDoubleCornerScore(checkers_bot_side));
-	score = (score - CheckersBotDoubleCornerScore(checkers_bot_side.opponent));
+	score = (score - CheckersBotDoubleCornerScore(other_side));
 	own_material = ((own_men * 100) + (own_kings * 175));
-	opponent_material = ((opponent_men * 100) + (opponent_kings * 175));
-	material_difference = (own_material - opponent_material);
+	opponent_material = ((checkers_scan_men * 100) + (checkers_scan_kings * 175));
 	if ((total_pieces < 24))
-		score = (score + ((material_difference * (24 - total_pieces)) / 48));
-	score = (score + CheckersBotOppositionScore(side_to_move, own_count, opponent_count, total_pieces));
+		score = (score + (((own_material - opponent_material) * (24 - total_pieces)) / 48));
+	score = (score + CheckersBotOppositionScore(side_to_move, (own_odd_ranks + checkers_scan_odd_ranks), own_count, opponent_count, total_pieces));
 	if ((own_material > opponent_material))
-		score = (score + CheckersBotEndgamePressureScore(checkers_bot_side, checkers_bot_side.opponent, own_count, opponent_count, total_pieces));
+		score = (score + CheckersBotEndgamePressureScore(checkers_bot_side, other_side, own_count, opponent_count, total_pieces));
 	else if ((opponent_material > own_material))
-		score = (score - CheckersBotEndgamePressureScore(checkers_bot_side.opponent, checkers_bot_side, opponent_count, own_count, total_pieces));
+		score = (score - CheckersBotEndgamePressureScore(other_side, checkers_bot_side, opponent_count, own_count, total_pieces));
 	if ((side_to_move == checkers_bot_side)) score = (score + 2);
-	else if ((side_to_move == checkers_bot_side.opponent)) score = (score - 2);
+	else if ((side_to_move == other_side)) score = (score - 2);
 	return (score);
 };
 
@@ -2144,16 +2295,81 @@ void(float key1, float key2, float depth, float score, float flag, float best_fr
 	checkers_tt_stores = (checkers_tt_stores + 1);
 };
 
-float(float loc, float candidate) CheckersBotCandidateDestination =
+// The move list being built: where this ply's block starts, how many moves are in
+// it, and the move the transposition table wants tried first.
+float checkers_gen_base;
+float checkers_gen_count;
+float checkers_gen_preferred_from;
+float checkers_gen_preferred_to;
+
+void(entity piece, float destination, float order) CheckersBotAddMove =
 {
-	if ((candidate == 0)) return (loc + 22);
-	if ((candidate == 1)) return (loc - 18);
-	if ((candidate == 2)) return (loc + 18);
-	if ((candidate == 3)) return (loc - 22);
-	if ((candidate == 4)) return (loc + 11);
-	if ((candidate == 5)) return (loc - 9);
-	if ((candidate == 6)) return (loc + 9);
-	return (loc - 11);
+	local float x;
+	local float y;
+	local float slot;
+
+	if ((checkers_gen_count >= CHECKERS_MOVES_PER_PLY))
+	{
+		checkers_bot_abort = TRUE;
+		return;
+	}
+	x = floor((destination / 10));
+	y = (destination - (x * 10));
+	if (((piece.location == checkers_gen_preferred_from) && (destination == checkers_gen_preferred_to)))
+		order = (order + 1000000);
+	if ((!piece.isking && ((y == 1) || (y == 8))))
+		order = (order + 10000);
+	if ((((x >= 3) && (x <= 6)) && ((y >= 3) && (y <= 6))))
+		order = (order + 100);
+	slot = (checkers_gen_base + checkers_gen_count);
+	checkers_search_move_from[slot] = piece.location;
+	checkers_search_move_to[slot] = destination;
+	checkers_search_move_order[slot] = order;
+	checkers_gen_count = (checkers_gen_count + 1);
+};
+
+// Orders 8..5 rank the jump directions and 4..1 the steps, so ties between
+// moves of one piece resolve the same way every time.
+void(entity piece, entity side) CheckersBotAddJumps =
+{
+	local float x;
+	local float y;
+	local float loc;
+
+	loc = piece.location;
+	x = floor((loc / 10));
+	y = (loc - (x * 10));
+	if ((piece.isking || (piece.piece_dir > 0)))
+	{
+		if (CheckersBotJumpOpen(x, y, 1, 1, side)) CheckersBotAddMove(piece, (loc + 22), 100008);
+		if (CheckersBotJumpOpen(x, y, -1, 1, side)) CheckersBotAddMove(piece, (loc - 18), 100007);
+	}
+	if ((piece.isking || (piece.piece_dir < 0)))
+	{
+		if (CheckersBotJumpOpen(x, y, 1, -1, side)) CheckersBotAddMove(piece, (loc + 18), 100006);
+		if (CheckersBotJumpOpen(x, y, -1, -1, side)) CheckersBotAddMove(piece, (loc - 22), 100005);
+	}
+};
+
+void(entity piece) CheckersBotAddSteps =
+{
+	local float x;
+	local float y;
+	local float loc;
+
+	loc = piece.location;
+	x = floor((loc / 10));
+	y = (loc - (x * 10));
+	if ((piece.isking || (piece.piece_dir > 0)))
+	{
+		if (CheckersBotStepOpen(x, y, 1, 1)) CheckersBotAddMove(piece, (loc + 11), 4);
+		if (CheckersBotStepOpen(x, y, -1, 1)) CheckersBotAddMove(piece, (loc - 9), 3);
+	}
+	if ((piece.isking || (piece.piece_dir < 0)))
+	{
+		if (CheckersBotStepOpen(x, y, 1, -1)) CheckersBotAddMove(piece, (loc + 9), 2);
+		if (CheckersBotStepOpen(x, y, -1, -1)) CheckersBotAddMove(piece, (loc - 11), 1);
+	}
 };
 
 float(entity side, entity forced_piece, float ply, float preferred_from, float preferred_to) CheckersBotGenerateOrderedMoves =
@@ -2161,13 +2377,12 @@ float(entity side, entity forced_piece, float ply, float preferred_from, float p
 	local entity piece;
 	local float base;
 	local float count;
-	local float candidate;
-	local float destination;
-	local float order;
-	local float x;
-	local float y;
+	local float must_jump;
 	local float i;
 	local float j;
+	local float order;
+	local float first_order;
+	local float best_order;
 	local float best_index;
 	local float swap;
 
@@ -2177,54 +2392,44 @@ float(entity side, entity forced_piece, float ply, float preferred_from, float p
 		return (0);
 	}
 	base = (floor(ply) * CHECKERS_MOVES_PER_PLY);
-	if ((forced_piece != world)) piece = forced_piece;
-	else piece = find(world, chess_team, side.chess_team);
-	while ((piece != world))
+	checkers_gen_base = base;
+	checkers_gen_count = 0;
+	checkers_gen_preferred_from = preferred_from;
+	checkers_gen_preferred_to = preferred_to;
+	if ((forced_piece != world))
+		CheckersBotAddJumps(forced_piece, side);
+	else
 	{
-		if ((((piece.flags & FL_MONSTER) && (piece.health > 0)) && piece.ischecker))
+		must_jump = CheckersBotSideHasCapture(side);
+		piece = side.piece_first;
+		while ((piece != world))
 		{
-			candidate = 0;
-			while ((candidate < 8))
+			if ((piece.health > 0))
 			{
-				destination = CheckersBotCandidateDestination(piece.location, candidate);
-				if (CheckersBotMoveAllowed(side, forced_piece, piece, destination))
-				{
-					if ((count >= CHECKERS_MOVES_PER_PLY))
-					{
-						checkers_bot_abort = TRUE;
-						return (count);
-					}
-					order = (8 - candidate);
-					if (((piece.location == preferred_from) && (destination == preferred_to)))
-						order = (order + 1000000);
-					if (CheckersBotMoveIsJump(piece, destination))
-						order = (order + 100000);
-					if (CheckersBotWouldPromote(piece, destination))
-						order = (order + 10000);
-					x = GetX(destination);
-					y = GetY(destination);
-					if ((((x >= 3) && (x <= 6)) && (y >= 3)) && (y <= 6))
-						order = (order + 100);
-					checkers_search_move_from[(base + count)] = piece.location;
-					checkers_search_move_to[(base + count)] = destination;
-					checkers_search_move_order[(base + count)] = order;
-					count = (count + 1);
-				}
-				candidate = (candidate + 1);
+				if (must_jump)
+					CheckersBotAddJumps(piece, side);
+				else
+					CheckersBotAddSteps(piece);
 			}
+			piece = piece.piece_next;
 		}
-		if ((forced_piece != world)) piece = world;
-		else piece = find(piece, chess_team, side.chess_team);
 	}
+	count = checkers_gen_count;
 	i = 0;
-	while ((i < count))
+	while ((i < (count - 1)))
 	{
+		first_order = checkers_search_move_order[(base + i)];
+		best_order = first_order;
 		best_index = i;
 		j = (i + 1);
 		while ((j < count))
 		{
-			if ((checkers_search_move_order[(base + j)] > checkers_search_move_order[(base + best_index)]))
+			order = checkers_search_move_order[(base + j)];
+			if ((order > best_order))
+			{
+				best_order = order;
 				best_index = j;
+			}
 			j = (j + 1);
 		}
 		if ((best_index != i))
@@ -2235,9 +2440,8 @@ float(entity side, entity forced_piece, float ply, float preferred_from, float p
 			swap = checkers_search_move_to[(base + i)];
 			checkers_search_move_to[(base + i)] = checkers_search_move_to[(base + best_index)];
 			checkers_search_move_to[(base + best_index)] = swap;
-			swap = checkers_search_move_order[(base + i)];
-			checkers_search_move_order[(base + i)] = checkers_search_move_order[(base + best_index)];
-			checkers_search_move_order[(base + best_index)] = swap;
+			// Slot i is final; only the displaced move is compared again.
+			checkers_search_move_order[(base + best_index)] = first_order;
 		}
 		i = (i + 1);
 	}
@@ -2246,99 +2450,98 @@ float(entity side, entity forced_piece, float ply, float preferred_from, float p
 
 float(entity side, entity forced_piece, float depth, float alpha, float beta) CheckersBotSearch;
 
-float(entity side, entity forced_piece, entity piece, float loc, float depth, float alpha, float beta) CheckersBotMoveSearchScore =
+// Charges one unit of the search budget; FALSE means it has run out.
+float() CheckersBotSpendWork =
+{
+	checkers_bot_work = (checkers_bot_work + 1);
+	if ((checkers_bot_work <= checkers_bot_work_limit))
+		return (TRUE);
+	checkers_bot_abort = TRUE;
+	return (FALSE);
+};
+
+// Makes a legal move on the search board, scores the reply, and takes it back.
+float(entity side, entity piece, float loc, float depth, float alpha, float beta) CheckersBotMoveSearchScore =
 {
 	local entity captured;
+	local entity next_side;
+	local entity next_forced_piece;
 	local float captured_health;
-	local float captured_ischecker;
 	local float captured_location;
 	local float old_location;
 	local float old_isking;
 	local float promoted;
 	local float score;
-	local float is_jump;
-	local float continues_jump;
-	local entity next_side;
-	local entity next_forced_piece;
+	local float draw;
 	local float old_path_count;
 	local float old_no_progress;
 
-	checkers_bot_work = (checkers_bot_work + 1);
-	if ((checkers_bot_work > checkers_bot_work_limit))
-	{
-		checkers_bot_abort = TRUE;
-		return (-1234567);
-	}
-	if (!CheckersBotMoveAllowed(side, forced_piece, piece, loc))
-	{
-		return (-1234567);
-	}
-	is_jump = CheckersBotMoveIsJump(piece, loc);
-	captured = CheckersBotCapturedEntity(piece, loc);
-	captured_health = 0;
-	captured_ischecker = FALSE;
-	captured_location = 0;
-	if ((captured != world))
-	{
-		captured_health = captured.health;
-		captured_ischecker = captured.ischecker;
-		captured_location = captured.location;
-	}
 	old_location = piece.location;
 	old_isking = piece.isking;
 	promoted = CheckersBotWouldPromote(piece, loc);
-	piece.location = loc;
-	if ((captured != world))
+	captured = world;
+	// Steps change the location code by 9 or 11, jumps by 18 or 22.
+	if ((fabs((loc - old_location)) > 11))
 	{
+		captured_location = ((old_location + loc) / 2);
+		captured = chess_board[captured_location];
+		captured_health = captured.health;
 		captured.health = -10;
 		captured.location = 0;
-		captured.ischecker = FALSE;
+		chess_board[captured_location] = world;
 	}
+	chess_board[old_location] = world;
+	chess_board[loc] = piece;
+	piece.location = loc;
 	if (promoted)
-	{
 		piece.isking = TRUE;
-	}
-	checkers_bot_capture_valid = FALSE;
-	continues_jump = ((is_jump && !promoted) && CheckersPieceCanJump(piece));
-	if (continues_jump)
+	CheckersBotPositionChanged();
+
+	next_side = side.opponent;
+	next_forced_piece = world;
+	if (((captured != world) && !promoted))
 	{
-		next_side = side;
-		next_forced_piece = piece;
-	}
-	else
-	{
-		next_side = side.opponent;
-		next_forced_piece = world;
+		if (CheckersBotPieceCanJump(piece))
+		{
+			next_side = side;
+			next_forced_piece = piece;
+		}
 	}
 	old_no_progress = checkers_bot_no_progress_plies;
-	if ((is_jump || promoted))
+	if (((captured != world) || promoted))
 		checkers_bot_no_progress_plies = 0;
 	else
 		checkers_bot_no_progress_plies = (checkers_bot_no_progress_plies + 1);
-	if ((CheckersSideHasLegalMove(next_side) && ((checkers_bot_no_progress_plies >= CHECKERS_NO_PROGRESS_LIMIT) || CheckersBotPositionWouldRepeat(next_side))))
-	{
+	draw = (checkers_bot_no_progress_plies >= CHECKERS_NO_PROGRESS_LIMIT);
+	if (!draw)
+		draw = CheckersBotPositionWouldRepeat(next_side);
+	// A side with no moves has lost, which outranks either draw rule.
+	if (draw)
+		draw = CheckersBotSideCanMove(next_side);
+	if (draw)
 		score = 0;
-	}
 	else
 	{
 		old_path_count = checkers_bot_path_count;
 		CheckersBotPushPosition(next_side);
-		if (continues_jump)
-			score = CheckersBotSearch(next_side, next_forced_piece, depth, alpha, beta);
-		else
-			score = CheckersBotSearch(next_side, next_forced_piece, (depth - 1), alpha, beta);
+		if ((next_forced_piece == world))
+			depth = (depth - 1);
+		score = CheckersBotSearch(next_side, next_forced_piece, depth, alpha, beta);
 		checkers_bot_path_count = old_path_count;
 	}
 	checkers_bot_no_progress_plies = old_no_progress;
+
 	piece.location = old_location;
 	piece.isking = old_isking;
+	chess_board[loc] = world;
+	chess_board[old_location] = piece;
 	if ((captured != world))
 	{
 		captured.health = captured_health;
 		captured.location = captured_location;
-		captured.ischecker = captured_ischecker;
+		chess_board[captured_location] = captured;
 	}
-	checkers_bot_capture_valid = FALSE;
+	CheckersBotPositionChanged();
 	if (checkers_bot_abort)
 		return (-1234567);
 	return (score);
@@ -2435,10 +2638,10 @@ float(entity side, entity forced_piece, float depth, float alpha, float beta) Ch
 	{
 		move_from = checkers_search_move_from[(move_base + move_index)];
 		move_to = checkers_search_move_to[(move_base + move_index)];
-		piece = EntityAtLoc(move_from);
-		if ((piece != world))
+		if (CheckersBotSpendWork())
 		{
-			score = CheckersBotMoveSearchScore(side, forced_piece, piece, move_to, depth, alpha, beta);
+			piece = chess_board[move_from];
+			score = CheckersBotMoveSearchScore(side, piece, move_to, depth, alpha, beta);
 			if ((score != -1234567))
 			{
 				if (maximize)
@@ -2509,7 +2712,11 @@ void(entity piece, float loc) CheckersBotConsiderRootMove =
 
 	if (((checkers_bot_skip_previous_root && (piece.location == checkers_bot_previous_root_from)) && (loc == checkers_bot_previous_root_to)))
 		return;
-	score = CheckersBotMoveSearchScore(current_turn, current_selected, piece, loc, checkers_bot_search_depth, -100000, 100000);
+	if (!CheckersBotSpendWork())
+		return;
+	if (!CheckersBotMoveAllowed(current_turn, current_selected, piece, loc))
+		return;
+	score = CheckersBotMoveSearchScore(current_turn, piece, loc, checkers_bot_search_depth, -100000, 100000);
 	if ((score == -1234567))
 	{
 		return;
@@ -2600,8 +2807,7 @@ void() CheckersBotChooseMove =
 	checkers_bot_previous_root_to = 0;
 	CheckersBotResetTranspositionTable();
 	CheckersBotResetSearchContext();
-	checkers_bot_capture_valid = FALSE;
-	checkers_bot_capture_cache_on = TRUE;
+	CheckersBotBeginBoard();
 	while ((checkers_bot_search_depth <= target_depth))
 	{
 		checkers_bot_abort = FALSE;
@@ -2632,8 +2838,7 @@ void() CheckersBotChooseMove =
 			checkers_bot_search_depth = (checkers_bot_search_depth + 1);
 		}
 	}
-	checkers_bot_capture_cache_on = FALSE;
-	checkers_bot_capture_valid = FALSE;
+	CheckersBotEndBoard();
 	checkers_bot_best_piece = completed_piece;
 	checkers_bot_best_dest = completed_dest;
 	checkers_bot_best_score = completed_score;
@@ -3105,6 +3310,8 @@ entity(float loc) EntityAtLoc =
 	local entity eal_trav;
 	local float runcount;
 
+	if (checkers_bot_board_on)
+		return (ChessOccupantAt(loc));
 	runcount = 0;
 	eal_trav = find(world, chess_team, "white");
 	while (((eal_trav != world) && (runcount < 100)))

@@ -165,11 +165,15 @@ float checkers_bot_context_key2[33];
 float checkers_bot_no_progress_plies;
 // Per-node cache for "does this side have a mandatory capture" — the single
 // hottest query in the search (recomputed ~once per move candidate otherwise).
-// Only trusted while checkers_bot_capture_cache_on is set (during a bot search).
-float checkers_bot_capture_cache_on;
+// Only trusted while checkers_bot_board_on is set (during a bot search).
+float checkers_bot_board_on;
 entity checkers_bot_capture_side;
 float checkers_bot_capture_value;
 float checkers_bot_capture_valid;
+float checkers_bot_signature_valid;
+float checkers_bot_occurrences;
+entity checkers_bot_occurrences_side;
+float checkers_bot_occurrences_valid;
 string game_draw_reason;
 entity chess_board[89];	// occupancy index, keyed by location code
 entity chess_bot_thinker;
@@ -288,6 +292,12 @@ float menu_selected_bot_side;
 .entity menu_winner;
 .entity opponent;
 .entity cached_king;	// get_king memo; a king is never retyped or recoloured
+.entity piece_first;	// side: head of its live-piece list during a bot search
+.entity piece_next;	// piece: next in that list, in find() order
+.float piece_dir;	// piece: rank step a man or pawn advances by, +1 or -1
+.float sig_loc;	// checkers: square the two signature memos below were made for
+.float sig_half;
+.float sig_bit;
 .float cached_ptype;	// ChessPieceType memo
 .string cached_ptype_class;	// classname the memo was derived from
 .vector last_vel;
@@ -370,6 +380,7 @@ void(entity side_to_move, entity winner) ChessFinishNoLegalMoves;
 void(entity requester) ChessPerftStart;
 void() ChessPerftCancel;
 float(entity ent) CheckersPieceCanJump;
+float(entity piece) CheckersBotPieceCanJump;
 float(entity ent, float loc) CheckersBotMoveIsJump;
 float(entity side, entity forced_piece, entity piece, float loc) CheckersBotMoveAllowed;
 float(entity side_owner) CheckersAnyCaptureAvailable;
@@ -379,6 +390,8 @@ void() CheckCheckersGameOver;
 void(entity plyr) UpdateMonsterColors;
 entity(entity own) get_king;
 void() ForgetKings;
+void() LinkLivePieces;
+void() ChessClearOccupancy;
 void(entity ent, string msg) mycentreprint;
 void(entity ent, string cmd) mystuffcmd;
 void(float screen) Menu_Open;
