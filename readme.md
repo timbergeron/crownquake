@@ -64,7 +64,7 @@ Chess search:
 | --- | --- | --- |
 | `chessbotlevel` | `0` | Strength `1`-`5`; sets the search depth (1, 2, 2, 3, 3) and work budget. `0` uses `botdepth`. The menu sets this. |
 | `botdepth` | `3` | Fallback for `chessbotlevel` and `checkersbotdepth` when they are `0`. |
-| `botwork` | `0` | Work budget for each candidate move, clamped to `100`-`12000`; a searched position costs about 47. `0` uses the level's budget: 1200, 3200, 6500, 9000 or 12000. |
+| `botwork` | `0` | Work budget for each candidate move, clamped to `100`-`12000`; a searched position costs 40. `0` uses the level's budget: 1200, 3200, 6500, 9000 or 12000. |
 | `botqdepth` | `2` | How many plies of captures to follow past the search depth, clamped to `0`-`4`. Independent of the level. |
 | `botbatch` | `4` | Candidate moves examined per server frame in the first, one-ply pass, clamped to `1`-`24`. Deeper passes always examine 2. |
 

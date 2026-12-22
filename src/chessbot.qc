@@ -1231,7 +1231,7 @@ float(float base, float end) ChessBotNextMove =
 
 // Tuned so that one searched move costs what it did when the budget counted
 // individual board probes; botwork and the level defaults keep their meaning.
-float CHESS_WORK_PER_MOVE = 47;
+float CHESS_WORK_PER_MOVE = 40;
 // Whether the side about to move is in check. Set before every ChessBotScoreMove.
 float chess_bot_mover_in_check;
 
