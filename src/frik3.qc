@@ -1832,18 +1832,6 @@ float(entity ent, float loc) CheckersBotMoveIsJump =
 	return (FALSE);
 };
 
-entity(entity ent, float loc) CheckersBotCapturedEntity =
-{
-	local float midloc;
-
-	if (!CheckersBotMoveIsJump(ent, loc))
-	{
-		return (world);
-	}
-	midloc = ((((GetX(ent.location) + GetX(loc)) / 2) * 10) + ((GetY(ent.location) + GetY(loc)) / 2));
-	return (EntityAtLoc(midloc));
-};
-
 float(entity ent, float loc) CheckersBotWouldPromote =
 {
 	if (ent.isking)
@@ -2709,6 +2697,8 @@ float(entity piece, float loc) CheckersBotRootBonus =
 void(entity piece, float loc) CheckersBotConsiderRootMove =
 {
 	local float score;
+	local float bonus;
+	local float alpha;
 
 	if (((checkers_bot_skip_previous_root && (piece.location == checkers_bot_previous_root_from)) && (loc == checkers_bot_previous_root_to)))
 		return;
@@ -2716,12 +2706,18 @@ void(entity piece, float loc) CheckersBotConsiderRootMove =
 		return;
 	if (!CheckersBotMoveAllowed(current_turn, current_selected, piece, loc))
 		return;
-	score = CheckersBotMoveSearchScore(current_turn, piece, loc, checkers_bot_search_depth, -100000, 100000);
+	// Only a move that at least ties with the best so far needs an exact score;
+	// the extra 1 keeps the bound of a worse move from looking like a tie.
+	bonus = CheckersBotRootBonus(piece, loc);
+	alpha = -100000;
+	if ((checkers_bot_best_piece != world))
+		alpha = ((checkers_bot_best_score - bonus) - 1);
+	score = CheckersBotMoveSearchScore(current_turn, piece, loc, checkers_bot_search_depth, alpha, 100000);
 	if ((score == -1234567))
 	{
 		return;
 	}
-	score = (score + CheckersBotRootBonus(piece, loc));
+	score = (score + bonus);
 	if (((checkers_bot_best_piece == world) || (score > checkers_bot_best_score)) || ((score == checkers_bot_best_score) && (random() < 0.5)))
 	{
 		checkers_bot_best_piece = piece;
