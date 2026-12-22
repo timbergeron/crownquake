@@ -239,37 +239,37 @@ void(float cx, float cy) SEAL =
 	{
 		if ((atloc.classname == "chess_pawn"))
 		{
-			sprint(self, "ï¿½");
+			sprint(self, "ð");
 		}
 		else
 		{
 			if ((atloc.classname == "chess_bishop"))
 			{
-				sprint(self, "ï¿½");
+				sprint(self, "â");
 			}
 			else
 			{
 				if ((atloc.classname == "chess_knight"))
 				{
-					sprint(self, "ï¿½");
+					sprint(self, "î");
 				}
 				else
 				{
 					if ((atloc.classname == "chess_rook"))
 					{
-						sprint(self, "ï¿½");
+						sprint(self, "ò");
 					}
 					else
 					{
 						if ((atloc.classname == "chess_king"))
 						{
-							sprint(self, "ï¿½");
+							sprint(self, "ë");
 						}
 						else
 						{
 							if ((atloc.classname == "chess_queen"))
 							{
-								sprint(self, "ï¿½");
+								sprint(self, "ñ");
 							}
 						}
 					}
