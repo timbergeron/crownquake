@@ -11,8 +11,6 @@ float(entity e, float healamount, float ignore) T_Heal;
 float(entity targ, entity inflictor) CanDamage;
 entity LastMoved;
 float LastMovedLocation;
-float EntAtLocRunning;
-.string ral_loc_str;
 float movenum;
 vector gborg;
 void() GrabMe;
@@ -109,7 +107,6 @@ entity current_selected;
 entity current_enemy;
 string current_destination;
 float current_dest_int;
-entity current_brush;
 entity player1;
 entity player2;
 entity message_entity;
@@ -163,9 +160,9 @@ float checkers_bot_path_side[32];
 float checkers_bot_context_key1[33];
 float checkers_bot_context_key2[33];
 float checkers_bot_no_progress_plies;
-// Per-node cache for "does this side have a mandatory capture" — the single
-// hottest query in the search (recomputed ~once per move candidate otherwise).
-// Only trusted while checkers_bot_board_on is set (during a bot search).
+// What the checkers search remembers about the position on chess_board. Each
+// make or unmake clears the *_valid flags, and none of it is used unless
+// checkers_bot_board_on is set.
 float checkers_bot_board_on;
 entity checkers_bot_capture_side;
 float checkers_bot_capture_value;
@@ -178,13 +175,14 @@ string game_draw_reason;
 entity chess_board[89];	// occupancy index, keyed by location code
 entity chess_bot_thinker;
 entity chess_bot_side;
-entity chess_bot_root_piece;
 entity chess_bot_best_piece;
 entity chess_bot_completed_piece;
-float chess_bot_root_candidate;
-float chess_bot_root_promotion;
+float chess_bot_root_end;
+float chess_bot_root_index;
+float chess_bot_root_class;
+float chess_bot_root_higher;
+float chess_bot_root_in_check;
 float chess_bot_root_legal;
-float chess_bot_root_pass;
 float chess_bot_root_alpha;
 float chess_bot_best_dest;
 float chess_bot_best_promotion;
@@ -295,6 +293,9 @@ float menu_selected_bot_side;
 .entity piece_first;	// side: head of its live-piece list during a bot search
 .entity piece_next;	// piece: next in that list, in find() order
 .float piece_dir;	// piece: rank step a man or pawn advances by, +1 or -1
+.float chess_type;	// chess: ChessPieceType, valid on listed pieces during a search
+.float piece_key1;	// chess: this piece's share of the position key
+.float piece_key2;
 .float sig_loc;	// checkers: square the two signature memos below were made for
 .float sig_half;
 .float sig_bit;

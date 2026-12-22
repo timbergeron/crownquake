@@ -70,6 +70,7 @@ float(entity side) ChessPerftCountLegalMoves =
 				promotion = CHESS_PROMOTE_QUEEN;
 				while ((promotion <= max_promotion))
 				{
+					chess_bot_work = (chess_bot_work + 1);
 					if (ChessMoveIsLegal(piece, to_loc, promotion))
 						count = (count + 1);
 					if ((chess_bot_work > chess_perft_work_limit))

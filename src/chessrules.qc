@@ -214,8 +214,7 @@ float(float from_loc, float to_loc) ChessPathClear =
 	guard = 0;
 	while ((((x != to_x) || (y != to_y)) && (guard < 8)))
 	{
-		chess_bot_work = (chess_bot_work + 1);
-		if ((ChessOccupantAt(((x * 10) + y)) != world))
+		if ((chess_board[((x * 10) + y)] != world))
 			return (FALSE);
 		x = (x + step_x);
 		y = (y + step_y);
@@ -437,8 +436,9 @@ float(float loc, entity side, float wanted) ChessLeaperAt =
 {
 	local entity occupant;
 
-	chess_bot_work = (chess_bot_work + 1);
-	occupant = ChessOccupantAt(loc);
+	if (((loc < 11) || (loc > 88)))
+		return (FALSE);
+	occupant = chess_board[loc];
 	if (((occupant == world) || (occupant.owner != side)))
 		return (FALSE);
 	if ((occupant.health <= 0))
@@ -462,7 +462,6 @@ float(float sx, float sy, float dx, float dy, entity side, float slider) ChessRa
 	adjacent = TRUE;
 	while (((((x >= 1) && (x <= 8)) && (y >= 1)) && (y <= 8)))
 	{
-		chess_bot_work = (chess_bot_work + 1);
 		occupant = chess_board[((x * 10) + y)];
 		if ((occupant != world))
 		{
@@ -520,6 +519,37 @@ float(float square, entity attacking_side) ChessSquareAttacked =
 	if (ChessRayAttacker(sx, sy, -1, 1, attacking_side, CHESS_BISHOP)) return (TRUE);
 	if (ChessRayAttacker(sx, sy, -1, -1, attacking_side, CHESS_BISHOP)) return (TRUE);
 	return (FALSE);
+};
+
+// Moving a piece off from_loc can only expose the king along the line joining
+// them, so when the king was not already in check that one ray decides whether
+// the move was legal. King moves and en passant (which clears two squares) need
+// the full ChessSquareAttacked test instead.
+float(float king_loc, float from_loc, entity attacking_side) ChessKingExposed =
+{
+	local float kx;
+	local float ky;
+	local float dx;
+	local float dy;
+	local float slider;
+
+	kx = floor((king_loc / 10));
+	ky = (king_loc - (kx * 10));
+	dx = floor((from_loc / 10));
+	dy = ((from_loc - (dx * 10)) - ky);
+	dx = (dx - kx);
+	slider = CHESS_ROOK;
+	if (((dx != 0) && (dy != 0)))
+	{
+		if ((fabs(dx) != fabs(dy)))
+			return (FALSE);
+		slider = CHESS_BISHOP;
+	}
+	if ((dx > 0)) dx = 1;
+	else if ((dx < 0)) dx = -1;
+	if ((dy > 0)) dy = 1;
+	else if ((dy < 0)) dy = -1;
+	return (ChessRayAttacker(kx, ky, dx, dy, attacking_side, slider));
 };
 
 float(entity side) ChessInCheck =
