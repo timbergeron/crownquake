@@ -3661,6 +3661,35 @@ void() ClearLastHighlight =
 	}
 };
 
+// Whether the side to move may pick up this piece; tells the player why not.
+float(entity piece) CanSelectPiece =
+{
+	if (game_checkers)
+	{
+		if (CheckersAnyCaptureAvailable(current_turn))
+		{
+			if (!CheckersPieceCanJump(piece))
+			{
+				mysprint(self, "Cannot select that piece: another piece has a mandatory capture.\n");
+				return (FALSE);
+			}
+		}
+		else if (!CheckersPieceCanStep(piece))
+		{
+			mysprint(self, "Cannot select that piece: it is blocked and has no legal moves.\n");
+			return (FALSE);
+		}
+		return (TRUE);
+	}
+	ChessRebuildOccupancy();
+	if (!ChessPieceHasLegalMove(piece))
+	{
+		mysprint(self, "Cannot select that piece: it has no legal moves in this position.\n");
+		return (FALSE);
+	}
+	return (TRUE);
+};
+
 void() ProcessSelection =
 {
 	local vector dest_org;
@@ -3695,40 +3724,35 @@ void() ProcessSelection =
 			mysprint(self, strcat("That is your opponent's piece. You are playing ", my_color, ".\n"));
 		}
 	}
+	// Clicking another of your own pieces moves the selection to it. A piece in
+	// the middle of a multi-jump has to finish, so it keeps the selection.
+	if ((((current_selected != world) && (current_turn.chess_flags & CF_SELECTED_PIECE)) && ((current_destination != "") && !(game_checkers && checkers_must_jump))))
+	{
+		clicked_piece = EntityAtLoc(current_dest_int);
+		if ((((clicked_piece != world) && (clicked_piece != current_selected)) && (clicked_piece.owner == current_turn)))
+		{
+			if (!CanSelectPiece(clicked_piece))
+			{
+				return;
+			}
+			castle_to_move = world;
+			king_castle_move_flag = FALSE;
+			current_turn.chess_flags = (current_turn.chess_flags - CF_SELECTED_PIECE);
+			ClearSelectionEffect();
+			ClearLastHighlight();
+			current_selected = clicked_piece;
+			HighlightLocation(current_dest_int);
+		}
+	}
 	if ((current_selected != world))
 	{
 		if (!(current_turn.chess_flags & CF_SELECTED_PIECE))
 		{
-			if (game_checkers)
+			if (!CanSelectPiece(current_selected))
 			{
-				if (CheckersAnyCaptureAvailable(current_turn))
-				{
-					if (!CheckersPieceCanJump(current_selected))
-					{
-						mysprint(self, "Cannot select that piece: another piece has a mandatory capture.\n");
-						ClearLastHighlight();
-						current_selected = world;
-						return;
-					}
-				}
-				else if (!CheckersPieceCanStep(current_selected))
-				{
-					mysprint(self, "Cannot select that piece: it is blocked and has no legal moves.\n");
-					ClearLastHighlight();
-					current_selected = world;
-					return;
-				}
-			}
-			else
-			{
-				ChessRebuildOccupancy();
-				if (!ChessPieceHasLegalMove(current_selected))
-				{
-					mysprint(self, "Cannot select that piece: it has no legal moves in this position.\n");
-					ClearLastHighlight();
-					current_selected = world;
-					return;
-				}
+				ClearLastHighlight();
+				current_selected = world;
+				return;
 			}
 			current_turn.chess_flags = (current_turn.chess_flags | CF_SELECTED_PIECE);
 			if ((game_checkers && current_selected.ischecker))
@@ -4318,6 +4342,12 @@ void() welcome_mesg =
 		stuffcmd(self.owner, "alias undo impulse 61\n");
 	stuffcmd(self.owner, "bind u \"impulse 61\"\n");
 	stuffcmd(self.owner, "bind shift +speed\n");
+	// quess.cfg binds W to a windowed-mouse toggle, and stock Quake puts look
+	// and swim keys on A and D.
+	stuffcmd(self.owner, "bind w +forward\n");
+	stuffcmd(self.owner, "bind a +moveleft\n");
+	stuffcmd(self.owner, "bind s +back\n");
+	stuffcmd(self.owner, "bind d +moveright\n");
 	if (!self.owner.spectator)
 	{
 		Menu_OpenStartupModeSelect();

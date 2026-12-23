@@ -1269,30 +1269,12 @@ void() ImpulseCommands =
 		{
 			if ((self.impulse == 60))
 			{
-				if ((!single_player && (current_turn != self)))
+				if (((single_player || (current_turn == self)) && !action_flag))
 				{
-					return;
-				}
-				if (!action_flag)
-				{
-					if (game_checkers)
-					{
-						if (checkers_must_jump)
-						{
-							mycentreprint(current_turn, "You must finish the jump");
-						}
-						else
-						{
-							mycentreprint(current_turn, "You must move");
-						}
-						self.impulse = 0;
-						return;
-					}
-					mycentreprint(current_turn, "Turn passed\n");
-					current_turn.last_moved = world;
-					current_turn.last_move_from = 0;
-					current_turn.last_move_to = 0;
-					next_turn();
+					if ((game_checkers && checkers_must_jump))
+						mycentreprint(current_turn, "You must finish the jump");
+					else
+						mycentreprint(current_turn, "You must move");
 				}
 			}
 			else
@@ -1316,27 +1298,6 @@ void() ImpulseCommands =
 					}
 				}
 			}
-		}
-	}
-	if ((self.impulse == 200))
-	{
-		sprint(self, "\nW         Toggle Mouse\n");
-		sprint(self, "C         Toggle camera\n");
-		sprint(self, "M         Place camera marker\n");
-		sprint(self, "1-8       Go to camera marker\n");
-		sprint(self, "F1        Display board in text\n");
-		if (!self.spectator)
-		{
-			sprint(self, "R         Show last message\n");
-			if (game_checkers)
-			{
-				sprint(self, "P         Pass disabled in checkers\n");
-			}
-			else
-			{
-				sprint(self, "P         Pass turn\n");
-			}
-			sprint(self, "Del       Unselect lighted piece\n");
 		}
 	}
 	self.impulse = 0;

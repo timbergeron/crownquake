@@ -496,8 +496,6 @@ void() Menu_ToggleMoveHints =
 
 void() Menu_SelectPause =
 {
-	local entity loser;
-
 	if ((self.impulse == 1))
 	{
 		Menu_Close();
@@ -546,18 +544,15 @@ void() Menu_SelectPause =
 			self.menu_refresh = 0;
 			return;
 		}
-		if (single_player)
-		{
-			if (current_turn.is_bot)
-				loser = current_turn.opponent;
-			else
-				loser = current_turn;
-		}
+		// Remember the side now: in a shared game the turn can still change
+		// while the question is on screen.
+		if (!single_player)
+			self.menu_resign_side = self;
+		else if (current_turn.is_bot)
+			self.menu_resign_side = current_turn.opponent;
 		else
-		{
-			loser = self;
-		}
-		Menu_ResignSide(loser);
+			self.menu_resign_side = current_turn;
+		Menu_Open(MENU_SCREEN_RESIGN);
 		return;
 	}
 	if ((self.impulse == 4))
@@ -585,6 +580,26 @@ void() Menu_SelectPause =
 		{
 			self.menu_refresh = 0;
 		}
+		return;
+	}
+	if (((self.impulse == 20) || (self.impulse == 100)) || (self.impulse == 242))
+	{
+		Menu_Close();
+		return;
+	}
+	self.menu_refresh = 0;
+};
+
+void() Menu_SelectResign =
+{
+	if ((self.impulse == 1))
+	{
+		Menu_Open(MENU_SCREEN_PAUSE);
+		return;
+	}
+	if ((self.impulse == 2))
+	{
+		Menu_ResignSide(self.menu_resign_side);
 		return;
 	}
 	if (((self.impulse == 20) || (self.impulse == 100)) || (self.impulse == 242))
@@ -738,15 +753,20 @@ void() Menu_SelectGameType =
 	}
 	if ((self.impulse == 2))
 	{
-		Menu_StartSelectedGame(FALSE);
+		Menu_StartSelectedGame(TRUE);
 		return;
 	}
 	if ((self.impulse == 3))
 	{
-		Menu_OpenCheckersBotLevel(3, MENU_SCREEN_GAMETYPE);
+		Menu_StartSelectedGame(FALSE);
 		return;
 	}
 	if ((self.impulse == 4))
+	{
+		Menu_OpenCheckersBotLevel(3, MENU_SCREEN_GAMETYPE);
+		return;
+	}
+	if ((self.impulse == 5))
 	{
 		Menu_Open(MENU_SCREEN_NEWGAME);
 		return;
@@ -822,6 +842,11 @@ void(float imp) Menu_Select =
 	if ((self.menu_screen == MENU_SCREEN_PAUSE))
 	{
 		Menu_SelectPause();
+		return;
+	}
+	if ((self.menu_screen == MENU_SCREEN_RESIGN))
+	{
+		Menu_SelectResign();
 		return;
 	}
 	if ((self.menu_screen == MENU_SCREEN_HELP))
@@ -916,6 +941,20 @@ void() Menu_RenderPause =
 	centerprint(self, text);
 };
 
+void() Menu_RenderResign =
+{
+	local string text;
+
+	text = strcat("\n", "\xD2\xC5\xD3\xC9\xC7\xCE", "\n\n");
+	// Two people sharing one PC need to see whose game this ends.
+	if ((single_player && !self.menu_resign_side.opponent.is_bot))
+		text = strcat(text, self.menu_resign_side.netname, " gives up the game?\n\n");
+	else
+		text = strcat(text, "Give up this game?\n\n");
+	text = strcat(text, Menu_Row(1, "Keep Playing     "), Menu_Row(2, "Resign           "));
+	centerprint(self, text);
+};
+
 void() Menu_RenderHelp =
 {
 	if (game_checkers)
@@ -923,6 +962,7 @@ void() Menu_RenderHelp =
 		centerprint(self,
 			"\n"
 			"\xC3\xC8\xC5\xC3\xCB\xC5\xD2\xD3 \xC8\xC5\xCC\xD0\n\n"
+			"  WASD       fly around     \n"
 			"  Space/LMB  select or move \n"
 			"  Del        unselect piece \n"
 			"  U          undo move      \n"
@@ -939,9 +979,9 @@ void() Menu_RenderHelp =
 	centerprint(self,
 		"\n"
 		"\xC3\xC8\xC5\xD3\xD3 \xC8\xC5\xCC\xD0\n\n"
+		"  WASD       fly around     \n"
 		"  Space/LMB  select or move \n"
 		"  Del        unselect piece \n"
-		"  P          pass turn      \n"
 		"  U          undo move      \n"
 		"  F1         text board     \n"
 		"  F2         game menu      \n"
@@ -1001,15 +1041,8 @@ void() Menu_RenderGameType =
 	local string text;
 
 	text = strcat("\n", "\xD3\xC5\xCC\xC5\xC3\xD4 \xD0\xCC\xC1\xD9\xC5\xD2\xD3", "\n\n");
-	if (menu_selected_checkers)
-	{
-		text = strcat(text, Menu_Row(1, "Vs Computer         "), Menu_Row(2, "Two Players         "), Menu_Row(3, "Computer vs Computer"));
-		text = strcat(text, Menu_Row(4, "Back                "));
-		centerprint(self, text);
-		return;
-	}
-	text = strcat(text, Menu_Row(1, "Single Player       "), Menu_Row(2, "Multiplayer         "), Menu_Row(3, "Computer vs Computer"));
-	text = strcat(text, Menu_Row(4, "Back                "));
+	text = strcat(text, Menu_Row(1, "Vs Computer         "), Menu_Row(2, "Two Players, Same PC"), Menu_Row(3, "Two Players, Network"));
+	text = strcat(text, Menu_Row(4, "Computer vs Computer"), Menu_Row(5, "Back                "));
 	centerprint(self, text);
 };
 
@@ -1060,6 +1093,11 @@ float() Menu_Render =
 	if ((self.menu_screen == MENU_SCREEN_PAUSE))
 	{
 		Menu_RenderPause();
+		return (TRUE);
+	}
+	if ((self.menu_screen == MENU_SCREEN_RESIGN))
+	{
+		Menu_RenderResign();
 		return (TRUE);
 	}
 	if ((self.menu_screen == MENU_SCREEN_HELP))

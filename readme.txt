@@ -30,7 +30,9 @@ QUICK START
     quake -game crownquake +teamplay 0 +checkers 1
 
   Chess is the default. The first active player also gets an on-screen
-  New Game menu for choosing Chess or Checkers. Set the "checkers" cvar
+  New Game menu for choosing Chess or Checkers, and whether to play the
+  computer, another person on the same PC, or another person over a
+  network. Set the "checkers" cvar
   before the match starts to choose the default before that menu is used.
 
   Turns are untimed when "timelimit" is 0 or omitted. Set timelimit to a
@@ -41,16 +43,15 @@ QUICK START
 CONTROLS
 
     Normal Quake controls are used for looking around.
-    Shift       - move forward
-    RMB/Return  - move backward
+    W A S D     - move around
+    RMB         - move up
+    Shift       - change movement speed while held
     LMB/Space   - select a piece or move it
     C           - toggle camera between flying and walking
     M           - save current camera marker
     1-8         - go to camera marker
-    P           - pass turn in chess mode
     H           - on-screen help
     F2          - game menu, resign, rematch, or new game
-    W           - toggle mouse in window mode
     F1          - display the board in text
 
 CHESS MODE
