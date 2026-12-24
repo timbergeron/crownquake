@@ -142,51 +142,25 @@ entity checkers_bot_best_piece;
 float checkers_bot_best_dest;
 float checkers_bot_best_score;
 float checkers_bot_search_depth;
+float checkers_bot_target_depth;
 float checkers_bot_work;
 float checkers_bot_work_limit;
-float checkers_bot_abort;
 float CHECKERS_HISTORY_MAX = 81;
 float CHECKERS_NO_PROGRESS_LIMIT = 80;
-float CHECKERS_BOT_PATH_MAX = 32;
 float checkers_no_progress_plies;
 float checkers_turn_progress;
 float checkers_history_count;
 float checkers_history_board[648];
 float checkers_history_side[81];
 float checkers_signature[8];
-float checkers_bot_path_count;
-float checkers_bot_path_board[256];
-float checkers_bot_path_side[32];
-float checkers_bot_context_key1[33];
-float checkers_bot_context_key2[33];
-float checkers_bot_no_progress_plies;
-// What the checkers search remembers about the position on chess_board. Each
-// make or unmake clears the *_valid flags, and none of it is used unless
-// checkers_bot_board_on is set.
-float checkers_bot_board_on;
-entity checkers_bot_capture_side;
-float checkers_bot_capture_value;
-float checkers_bot_capture_valid;
-float checkers_bot_signature_valid;
-float checkers_bot_occurrences;
-entity checkers_bot_occurrences_side;
-float checkers_bot_occurrences_valid;
+// Position keys that go with checkers_history_board, for the computer's search.
+float checkers_history_key1[81];
+float checkers_history_key2[81];
 string game_draw_reason;
 entity chess_board[89];	// occupancy index, keyed by location code
 entity chess_bot_thinker;
 entity chess_bot_side;
-entity chess_bot_best_piece;
 entity chess_bot_completed_piece;
-float chess_bot_root_end;
-float chess_bot_root_index;
-float chess_bot_root_class;
-float chess_bot_root_higher;
-float chess_bot_root_in_check;
-float chess_bot_root_legal;
-float chess_bot_root_alpha;
-float chess_bot_best_dest;
-float chess_bot_best_promotion;
-float chess_bot_best_score;
 float chess_bot_completed_dest;
 float chess_bot_completed_promotion;
 float chess_bot_completed_score;
@@ -196,7 +170,6 @@ float chess_bot_target_depth;
 float chess_bot_nodes;
 float chess_bot_work;
 float chess_bot_work_limit;
-float chess_bot_abort;
 float chess_bot_searching;
 float chess_bot_pending_promotion;
 float chess_bot_checksum_before;
@@ -295,9 +268,6 @@ float menu_selected_bot_side;
 .entity piece_first;	// side: head of its live-piece list during a bot search
 .entity piece_next;	// piece: next in that list, in find() order
 .float piece_dir;	// piece: rank step a man or pawn advances by, +1 or -1
-.float chess_type;	// chess: ChessPieceType, valid on listed pieces during a search
-.float piece_key1;	// chess: this piece's share of the position key
-.float piece_key2;
 .float sig_loc;	// checkers: square the two signature memos below were made for
 .float sig_half;
 .float sig_bit;
@@ -383,17 +353,16 @@ void(entity side_to_move, entity winner) ChessFinishNoLegalMoves;
 void(entity requester) ChessPerftStart;
 void() ChessPerftCancel;
 float(entity ent) CheckersPieceCanJump;
-float(entity piece) CheckersBotPieceCanJump;
 float(entity ent, float loc) CheckersBotMoveIsJump;
 float(entity side, entity forced_piece, entity piece, float loc) CheckersBotMoveAllowed;
 float(entity side_owner) CheckersAnyCaptureAvailable;
-float(entity side_owner) CheckersBotSideHasCapture;
 float(entity side_owner) CheckersSideHasLegalMove;
 void() CheckCheckersGameOver;
 void(entity plyr) UpdateMonsterColors;
 entity(entity own) get_king;
 void() ForgetKings;
 void() LinkLivePieces;
+void(entity side, float slot) CheckersBotRecordPosition;
 void() ChessClearOccupancy;
 void(entity ent, string msg) mycentreprint;
 void(entity ent, string cmd) mystuffcmd;

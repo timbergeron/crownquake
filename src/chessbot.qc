@@ -1,132 +1,210 @@
 // Vanilla-compatible chess search and scheduling.
+//
+// The search is an alpha-beta tree walked with explicit per-ply state instead of
+// recursion, so it can be cut into even slices of work and spread over frames.
+// It runs entirely on the squares of botboard.qc.
 
-float CHESS_BOT_INVALID = -1234567;
-float CHESS_BOT_MATE = 90000;
-float CHESS_BOT_FALLBACK_WORK_LIMIT = 100000;
 float chess_bot_white_pawns[9];
 float chess_bot_black_pawns[9];
 float chess_bot_white_pawn_min[9];
 float chess_bot_black_pawn_max[9];
-// Moves are stored packed (see ChessBotPackMove); 0 means none.
-float chess_bot_killer1[8];
-float chess_bot_killer2[8];
-float chess_bot_history[768];
-float chess_bot_pv[64];
-float chess_bot_previous_pv[8];
 float chess_bot_repetition_key1[64];
 float chess_bot_repetition_key2[64];
 float chess_bot_repetition_count;
-float chess_bot_line_key1[8];
-float chess_bot_line_key2[8];
-float chess_bot_position_key1;
-float chess_bot_position_key2;
-// Sum of every piece's square key; the search updates it move by move.
-float chess_bot_board_key1;
-float chess_bot_board_key2;
-// The same sum over pawns alone, which keys the pawn structure cache.
-float chess_bot_pawn_key1;
-float chess_bot_pawn_key2;
 
-float() ChessBotQuiescenceDepth =
-{
-	local float depth;
+.float cs_type;	// piece: CHESS_PAWN to CHESS_KING, as promoted in the search
+.float cs_moved;
+.float cs_code;	// piece: what it contributes to the position key, times the square
+.float cs_value;	// piece: material and placement on its square
+.float cs_material;	// piece: material, 0 for pawns and kings
 
-	depth = floor(cvar("botqdepth"));
-	if ((depth < 0))
-		depth = 0;
-	if ((depth > 4))
-		depth = 4;
-	return (depth);
-};
+float chess_qdepth;
+float chess_noise;
+float chess_root_captures;
 
-// Gives a piece the pair of pseudo-random values that stand for its type,
-// colour, square and moved flag. A position's key is the sum over its pieces, so
-// a move only has to swap the keys of the pieces it touches. Each value stays
-// below 2^18 so that 32 of them add up exactly in a float.
-void(entity piece) ChessBotSetPieceKey =
+// Multiplies a square's key. Unmoved kings and rooks count as pieces of their
+// own, since castling depends on them. 32 products of at most 18 bits add up
+// exactly in a float.
+float(entity piece) ChessBotKeyCode =
 {
 	local float code;
-	local float mixed;
 
-	code = ChessPieceType(piece);
-	piece.chess_type = code;
+	code = (piece.cs_type * 2);
 	if ((piece.piece_dir < 0))
-		code = (code + 6);
-	if (piece.hasmoved)
-		code = (code + 13);
-	code = ((code * 100) + piece.location);
-	mixed = (code * code);
-	mixed = (mixed - (floor((mixed / 4093)) * 4093));
-	mixed = ((mixed * mixed) + (code * 7));
-	piece.piece_key1 = (mixed - (floor((mixed / 262139)) * 262139));
-	mixed = ((code * code) + 1000);
-	mixed = (mixed - (floor((mixed / 4091)) * 4091));
-	mixed = ((mixed * mixed) + (code * 13));
-	piece.piece_key2 = (mixed - (floor((mixed / 262133)) * 262133));
+		code = (code + 1);
+	if (!piece.cs_moved)
+	{
+		if ((piece.cs_type == CHESS_KING))
+			return ((code + 2));
+		if ((piece.cs_type == CHESS_ROOK))
+			return ((code + 8));
+	}
+	return (code);
 };
 
-void(entity side) ChessBotAddSideKeys =
+// Material and placement of a piece standing on a square.
+float(float piece_type, float direction, entity sq) ChessBotSquareValue =
+{
+	local float score;
+
+	if ((piece_type == CHESS_PAWN))
+	{
+		if ((direction > 0))
+			score = (90 + (sq.sq_y * 5));
+		else
+			score = (135 - (sq.sq_y * 5));
+		if (((sq.sq_x >= 3) && (sq.sq_x <= 6)))
+			score = (score + 3);
+		return (score);
+	}
+	if ((piece_type == CHESS_KNIGHT))
+		return ((320 + (sq.sq_center * 6)));
+	if ((piece_type == CHESS_BISHOP))
+		return ((330 + (sq.sq_center * 3)));
+	if ((piece_type == CHESS_ROOK))
+	{
+		if ((direction > 0))
+		{
+			if ((sq.sq_y == 7))
+				return (512);
+		}
+		else if ((sq.sq_y == 2))
+			return (512);
+		return (500);
+	}
+	if ((piece_type == CHESS_QUEEN))
+		return ((900 + sq.sq_center));
+	return (0);
+};
+
+float(float piece_type) ChessBotTypeMaterial =
+{
+	if ((piece_type == CHESS_KNIGHT)) return (320);
+	if ((piece_type == CHESS_BISHOP)) return (330);
+	if ((piece_type == CHESS_ROOK)) return (500);
+	if ((piece_type == CHESS_QUEEN)) return (900);
+	return (0);
+};
+
+// Adds one side's pieces to the sums the search keeps up to date move by move.
+void(entity side) ChessBotSumSide =
 {
 	local entity piece;
+	local entity node;
+	local entity sq;
+	local float material;
 
-	if ((side == world))
-		return;
+	node = bot_node_root;
+	material = 0;
 	piece = side.piece_first;
-	while ((piece != world))
+	while (piece)
 	{
-		if ((piece.health > 0))
+		sq = piece.at;
+		if (sq)
 		{
-			ChessBotSetPieceKey(piece);
-			chess_bot_board_key1 = (chess_bot_board_key1 + piece.piece_key1);
-			chess_bot_board_key2 = (chess_bot_board_key2 + piece.piece_key2);
-			if ((piece.chess_type == CHESS_PAWN))
+			piece.cs_type = ChessPieceType(piece);
+			piece.cs_moved = piece.hasmoved;
+			piece.cs_code = ChessBotKeyCode(piece);
+			piece.cs_value = ChessBotSquareValue(piece.cs_type, piece.piece_dir, sq);
+			piece.cs_material = ChessBotTypeMaterial(piece.cs_type);
+			if ((piece.cs_type == CHESS_KING))
+				side.bot_king = piece;
+			material = (material + piece.cs_material);
+			node.n_static = (node.n_static + (piece.cs_value * side.bot_dir));
+			node.n_key1 = (node.n_key1 + (piece.cs_code * sq.sq_key1));
+			node.n_key2 = (node.n_key2 + (piece.cs_code * sq.sq_key2));
+			if ((piece.cs_type == CHESS_PAWN))
 			{
-				chess_bot_pawn_key1 = (chess_bot_pawn_key1 + piece.piece_key1);
-				chess_bot_pawn_key2 = (chess_bot_pawn_key2 + piece.piece_key2);
+				node.n_pawn_key1 = (node.n_pawn_key1 + (piece.cs_code * sq.sq_key1));
+				node.n_pawn_key2 = (node.n_pawn_key2 + (piece.cs_code * sq.sq_key2));
 			}
 		}
 		piece = piece.piece_next;
 	}
+	if ((side.bot_dir > 0))
+		node.n_white_material = material;
+	else
+		node.n_black_material = material;
 };
 
-// Prepares the piece lists and board key from the live entities. Anything that
-// moves pieces outside the search has to call this before the next search step.
-void() ChessBotSyncBoard =
+// Completes the position key with the side to move and any en passant square.
+void(entity node) ChessBotBuildHash =
 {
-	LinkLivePieces();
-	chess_bot_board_key1 = 0;
-	chess_bot_board_key2 = 0;
-	chess_bot_pawn_key1 = 0;
-	chess_bot_pawn_key2 = 0;
-	ChessBotAddSideKeys(player1);
-	ChessBotAddSideKeys(player2);
-};
+	local float hash1;
+	local float hash2;
 
-// Completes the board key with the side to move and any en passant square.
-void(entity side) ChessBotBuildPositionKey =
-{
-	local entity mover;
-	local float context;
-
-	context = 0;
-	if ((side != world))
+	hash1 = node.n_key1;
+	hash2 = node.n_key2;
+	if ((node.n_side.bot_dir < 0))
 	{
-		if ((side.chess_team == "black"))
-			context = 100;
-		mover = side.opponent;
-		if (((mover != world) && (mover.last_moved != world)))
+		hash1 = (hash1 + 100003);
+		hash2 = (hash2 + 70001);
+	}
+	if (node.n_ep)
+	{
+		hash1 = (hash1 + (node.n_ep.sq_key1 * 29));
+		hash2 = (hash2 + (node.n_ep.sq_key2 * 29));
+	}
+	node.n_hash1 = hash1;
+	node.n_hash2 = hash2;
+};
+
+// An en passant square counts only if an enemy pawn stands ready to use it, so
+// that otherwise equal positions compare equal.
+entity(entity landing, float direction) ChessBotEnPassantSquare =
+{
+	local entity piece;
+	local float usable;
+
+	usable = FALSE;
+	if (landing.sq_e)
+	{
+		piece = landing.sq_e.sq_piece;
+		if (piece)
+			usable = ((piece.cs_type == CHESS_PAWN) && (piece.piece_dir != direction));
+	}
+	if ((!usable && landing.sq_w))
+	{
+		piece = landing.sq_w.sq_piece;
+		if (piece)
+			usable = ((piece.cs_type == CHESS_PAWN) && (piece.piece_dir != direction));
+	}
+	if (!usable)
+		return (world);
+	if ((direction > 0))
+		return (landing.sq_s);
+	return (landing.sq_n);
+};
+
+// Sets the root of the search up from the live position.
+void(entity side) ChessBotSyncBoard =
+{
+	local entity node;
+	local entity mover;
+
+	BotPlacePieces();
+	BotInitNodes();
+	node = bot_node_root;
+	node.n_side = side;
+	node.n_ep = world;
+	node.n_static = 0;
+	node.n_key1 = 0;
+	node.n_key2 = 0;
+	node.n_pawn_key1 = 0;
+	node.n_pawn_key2 = 0;
+	ChessBotSumSide(side);
+	ChessBotSumSide(side.opponent);
+	mover = side.opponent;
+	if ((mover.last_moved != world))
+	{
+		if (((mover.last_moved.cs_type == CHESS_PAWN) && (mover.last_moved.at != world)))
 		{
-			// Only a pawn's double step changes the location code by exactly 2
-			// and can be captured en passant.
-			if ((fabs((mover.last_move_to - mover.last_move_from)) == 2))
-			{
-				if ((ChessPieceType(mover.last_moved) == CHESS_PAWN))
-					context = (context + mover.last_move_to);
-			}
+			// Only a pawn's double step changes the location code by exactly 2.
+			if ((((mover.last_moved.at.sq_piece == mover.last_moved) && (mover.last_moved.at.sq_loc == mover.last_move_to)) && (fabs((mover.last_move_to - mover.last_move_from)) == 2)))
+				node.n_ep = ChessBotEnPassantSquare(mover.last_moved.at, mover.bot_dir);
 		}
 	}
-	chess_bot_position_key1 = (chess_bot_board_key1 + (context * 1009));
-	chess_bot_position_key2 = (chess_bot_board_key2 + (context * 2003));
+	ChessBotBuildHash(node);
 };
 
 void() ChessBotResetRepetition =
@@ -140,8 +218,9 @@ void(entity side) ChessBotRecordPosition =
 
 	if (((game_checkers || (side == world)) || !ChessOccupancyValid()))
 		return;
-	ChessBotSyncBoard();
-	ChessBotBuildPositionKey(side);
+	if ((side.opponent == world))
+		return;
+	ChessBotSyncBoard(side);
 	if ((chess_bot_repetition_count >= 64))
 	{
 		i = 1;
@@ -153,57 +232,66 @@ void(entity side) ChessBotRecordPosition =
 		}
 		chess_bot_repetition_count = 63;
 	}
-	chess_bot_repetition_key1[chess_bot_repetition_count] = chess_bot_position_key1;
-	chess_bot_repetition_key2[chess_bot_repetition_count] = chess_bot_position_key2;
+	chess_bot_repetition_key1[chess_bot_repetition_count] = bot_node_root.n_hash1;
+	chess_bot_repetition_key2[chess_bot_repetition_count] = bot_node_root.n_hash2;
 	chess_bot_repetition_count = (chess_bot_repetition_count + 1);
 };
 
-float(entity side) ChessBotGamePositionOccurrences =
+// How often a position has been on the board in this game. Only entries an even
+// number of plies back, with no capture or pawn move since, can match.
+float(entity node) ChessBotGameOccurrences =
 {
 	local float i;
+	local float oldest;
 	local float count;
 
-	ChessBotBuildPositionKey(side);
 	count = 0;
-	i = 0;
-	while ((i < chess_bot_repetition_count))
+	oldest = (((chess_bot_repetition_count - 1) + node.n_ply) - node.n_reversible);
+	if ((oldest < 0))
+		oldest = 0;
+	i = ((chess_bot_repetition_count - 1) + node.n_ply);
+	while ((i >= chess_bot_repetition_count))
+		i = (i - 2);
+	while ((i >= oldest))
 	{
-		if (((chess_bot_repetition_key1[i] == chess_bot_position_key1) && (chess_bot_repetition_key2[i] == chess_bot_position_key2)))
-			count = (count + 1);
-		i = (i + 1);
+		if ((chess_bot_repetition_key1[i] == node.n_hash1))
+		{
+			if ((chess_bot_repetition_key2[i] == node.n_hash2))
+				count = (count + 1);
+		}
+		i = (i - 2);
 	}
 	return (count);
 };
 
-float(entity side, float ply) ChessBotSearchPositionRepeated =
+// A position met before in this line is a draw, and so is one that has already
+// been on the board twice. Only positions an even number of plies back can match,
+// and none from before the last capture or pawn move.
+float(entity node) ChessBotRepeated =
 {
-	local float i;
-	local float count;
-	local float row;
+	local entity earlier;
+	local float left;
+	local float ply;
 
-	ChessBotBuildPositionKey(side);
-	count = 0;
-	i = 0;
-	while ((i < chess_bot_repetition_count))
+	left = node.n_reversible;
+	if ((left < 4))
+		return (FALSE);
+	ply = node.n_ply;
+	earlier = node;
+	while (((left >= 2) && (ply >= 2)))
 	{
-		if (((chess_bot_repetition_key1[i] == chess_bot_position_key1) && (chess_bot_repetition_key2[i] == chess_bot_position_key2)))
-			count = (count + 1);
-		i = (i + 1);
+		earlier = earlier.n_prev.n_prev;
+		left = (left - 2);
+		ply = (ply - 2);
+		if ((earlier.n_hash1 == node.n_hash1))
+		{
+			if ((earlier.n_hash2 == node.n_hash2))
+				return (TRUE);
+		}
 	}
-	row = floor(ply);
-	i = 1;
-	while (((i < row) && (i < 8)))
-	{
-		if (((chess_bot_line_key1[i] == chess_bot_position_key1) && (chess_bot_line_key2[i] == chess_bot_position_key2)))
-			count = (count + 1);
-		i = (i + 1);
-	}
-	if (((row >= 1) && (row < 8)))
-	{
-		chess_bot_line_key1[row] = chess_bot_position_key1;
-		chess_bot_line_key2[row] = chess_bot_position_key2;
-	}
-	return (count >= 2);
+	if ((node.n_reversible > node.n_ply))
+		return ((ChessBotGameOccurrences(node) >= 2));
+	return (FALSE);
 };
 
 // Finds each side's pawn count and rearmost pawn on every file.
@@ -216,10 +304,10 @@ void(entity side) ChessBotMapPawns =
 	piece = side.piece_first;
 	while ((piece != world))
 	{
-		if (((piece.health > 0) && (piece.chess_type == CHESS_PAWN)))
+		if (((piece.at != world) && (piece.cs_type == CHESS_PAWN)))
 		{
-			file_num = floor((piece.location / 10));
-			rank_num = (piece.location - (file_num * 10));
+			file_num = piece.at.sq_x;
+			rank_num = piece.at.sq_y;
 			if ((piece.piece_dir > 0))
 			{
 				chess_bot_white_pawns[file_num] = (chess_bot_white_pawns[file_num] + 1);
@@ -250,8 +338,8 @@ float(entity pawn) ChessBotPawnStructureScore =
 
 	is_white = (pawn.piece_dir > 0);
 	score = 0;
-	x = GetX(pawn.location);
-	y = GetY(pawn.location);
+	x = pawn.at.sq_x;
+	y = pawn.at.sq_y;
 	if (is_white)
 		advance = (y - 2);
 	else
@@ -311,7 +399,7 @@ float(entity side) ChessBotPawnStructureTotal =
 	piece = side.piece_first;
 	while ((piece != world))
 	{
-		if (((piece.health > 0) && (piece.chess_type == CHESS_PAWN)))
+		if (((piece.at != world) && (piece.cs_type == CHESS_PAWN)))
 			total = (total + ChessBotPawnStructureScore(piece));
 		piece = piece.piece_next;
 	}
@@ -322,13 +410,13 @@ float(entity side) ChessBotPawnStructureTotal =
 // kept in a small direct-mapped cache. An entry depends on nothing but the
 // pawns named by its key and never goes stale; the zeroed initial entries are
 // correct for a board without pawns.
-float CHESS_PAWN_CACHE_SIZE = 61;
-float chess_pawn_cache_key1[61];
-float chess_pawn_cache_key2[61];
-float chess_pawn_cache_white[61];
-float chess_pawn_cache_black[61];
-float chess_pawn_cache_white_files[61];
-float chess_pawn_cache_black_files[61];
+float CHESS_PAWN_CACHE_SIZE = 251;
+float chess_pawn_cache_key1[251];
+float chess_pawn_cache_key2[251];
+float chess_pawn_cache_white[251];
+float chess_pawn_cache_black[251];
+float chess_pawn_cache_white_files[251];
+float chess_pawn_cache_black_files[251];
 // The entry for the position being evaluated. In the file masks, bit x-1 is set
 // when that side has a pawn on file x.
 float chess_pawn_key1;
@@ -338,16 +426,17 @@ float chess_pawn_black;
 float chess_pawn_white_files;
 float chess_pawn_black_files;
 
-void(entity side) ChessBotLoadPawnStructure =
+void(entity node) ChessBotLoadPawnStructure =
 {
+	local entity side;
 	local float slot;
 	local float file_num;
 	local float bit;
 
-	if (((chess_pawn_key1 == chess_bot_pawn_key1) && (chess_pawn_key2 == chess_bot_pawn_key2)))
+	if (((chess_pawn_key1 == node.n_pawn_key1) && (chess_pawn_key2 == node.n_pawn_key2)))
 		return;
-	chess_pawn_key1 = chess_bot_pawn_key1;
-	chess_pawn_key2 = chess_bot_pawn_key2;
+	chess_pawn_key1 = node.n_pawn_key1;
+	chess_pawn_key2 = node.n_pawn_key2;
 	slot = (chess_pawn_key1 - (floor((chess_pawn_key1 / CHESS_PAWN_CACHE_SIZE)) * CHESS_PAWN_CACHE_SIZE));
 	if (((chess_pawn_cache_key1[slot] == chess_pawn_key1) && (chess_pawn_cache_key2[slot] == chess_pawn_key2)))
 	{
@@ -357,6 +446,7 @@ void(entity side) ChessBotLoadPawnStructure =
 		chess_pawn_black_files = chess_pawn_cache_black_files[slot];
 		return;
 	}
+	side = node.n_side;
 	file_num = 1;
 	while ((file_num <= 8))
 	{
@@ -381,7 +471,7 @@ void(entity side) ChessBotLoadPawnStructure =
 		bit = (bit * 2);
 		file_num = (file_num + 1);
 	}
-	if ((side.chess_team == "black"))
+	if ((side.bot_dir < 0))
 	{
 		chess_pawn_black = ChessBotPawnStructureTotal(side);
 		chess_pawn_white = ChessBotPawnStructureTotal(side.opponent);
@@ -417,298 +507,1592 @@ float(float x, float own_files, float enemy_files) ChessBotRookFileScore =
 	return (16);
 };
 
-float(entity king, float x, float y) ChessBotKingSafetyScore =
-{
-	local entity occupant;
-	local float file_num;
-	local float last_file;
-	local float score;
-
-	score = 0;
-	if ((king.hasmoved && ((x == 3) || (x == 7))))
-		score = 25;
-	y = (y + king.piece_dir);
-	if (((y < 1) || (y > 8)))
-		return (score);
-	file_num = (x - 1);
-	if ((file_num < 1))
-		file_num = 1;
-	last_file = (x + 1);
-	if ((last_file > 8))
-		last_file = 8;
-	while ((file_num <= last_file))
-	{
-		occupant = chess_board[((file_num * 10) + y)];
-		if ((occupant != world))
-		{
-			if (((occupant.owner == king.owner) && (occupant.chess_type == CHESS_PAWN)))
-				score = (score + 6);
-		}
-		file_num = (file_num + 1);
+// Reach is counted from occupancy alone and ignores pins and attacked squares.
+// Finding strictly legal moves here would dominate the cost of a position, and
+// this still tells trapped pieces from active ones.
+#define CHESS_REACH_RAY(link) \
+	sq = from.link; \
+	while (sq) \
+	{ \
+		target = sq.sq_piece; \
+		if (target) \
+		{ \
+			if ((target.owner != side)) \
+				reach = (reach + 1); \
+			sq = world; \
+		} \
+		else \
+		{ \
+			reach = (reach + 1); \
+			sq = sq.link; \
+		} \
 	}
-	return (score);
-};
 
-// Cheap mobility deliberately ignores pins and attacked king squares. Full
-// legal generation here would dominate leaf evaluation cost; occupancy-based
-// reach still identifies trapped and active pieces well enough for scoring.
-//
-// A ray stops at the first piece and counts it only if it is an enemy.
-float(float x, float y, entity side) ChessBotStepMobility =
-{
-	local entity occupant;
-
-	if (!((((x >= 1) && (x <= 8)) && (y >= 1)) && (y <= 8)))
-		return (0);
-	occupant = chess_board[((x * 10) + y)];
-	if ((occupant == world))
-		return (1);
-	return ((occupant.owner != side));
-};
-
-float(float x, float y, float dx, float dy, entity side) ChessBotRayMobility =
-{
-	local entity occupant;
-	local float count;
-
-	count = 0;
-	x = (x + dx);
-	y = (y + dy);
-	while (((((x >= 1) && (x <= 8)) && (y >= 1)) && (y <= 8)))
-	{
-		occupant = chess_board[((x * 10) + y)];
-		if ((occupant != world))
-		{
-			if ((occupant.owner != side))
-				count = (count + 1);
-			return (count);
-		}
-		count = (count + 1);
-		x = (x + dx);
-		y = (y + dy);
+#define CHESS_REACH_STEP(link) \
+	sq = from.link; \
+	if (sq) \
+	{ \
+		target = sq.sq_piece; \
+		if (!target) \
+			reach = (reach + 1); \
+		else if ((target.owner != side)) \
+			reach = (reach + 1); \
 	}
-	return (count);
-};
 
-float(float loc, float direction) ChessBotPawnCanAdvance =
-{
-	return ((chess_board[(loc + direction)] == world));
-};
-
-// Assumes the square directly ahead is already known to be empty.
-float(entity pawn, float y) ChessBotPawnCanDouble =
-{
-	if (pawn.hasmoved)
-		return (FALSE);
-	if ((pawn.piece_dir > 0))
-	{
-		if ((y != 2))
-			return (FALSE);
+#define CHESS_REACH_PAWN(link) \
+	sq = from.link; \
+	if (sq) \
+	{ \
+		target = sq.sq_piece; \
+		if (target) \
+		{ \
+			if ((target.owner != side)) \
+				reach = (reach + 1); \
+		} \
 	}
-	else if ((y != 7))
-		return (FALSE);
-	return ((chess_board[(pawn.location + (pawn.piece_dir * 2))] == world));
-};
 
-// The caller has checked that to_loc is on the board; y is the pawn's rank.
-float(entity pawn, float to_loc, float y) ChessBotPawnCanCapture =
-{
-	local entity target;
+#define CHESS_SHIELD_PAWN(shield) \
+	if (shield) \
+	{ \
+		target = shield.sq_piece; \
+		if (target) \
+		{ \
+			if (((target.cs_type == CHESS_PAWN) && (target.owner == side))) \
+				score = (score + 6); \
+		} \
+	}
 
-	target = chess_board[to_loc];
-	if ((target != world))
-	{
-		if ((target.owner == pawn.owner))
-			return (FALSE);
-		return ((target.chess_type != CHESS_KING));
-	}
-	// En passant is only ever possible from the fifth rank.
-	if ((pawn.piece_dir > 0))
-	{
-		if ((y != 5))
-			return (FALSE);
-	}
-	else if ((y != 4))
-		return (FALSE);
-	return ((ChessEnPassantCaptured(pawn, to_loc) != world));
-};
-
-float(entity piece, float piece_type, float x, float y) ChessBotPseudoMobility =
-{
-	local entity side;
-	local float mobility;
-	local float direction;
-
-	side = piece.owner;
-	mobility = 0;
-
-	if ((piece_type == CHESS_PAWN))
-	{
-		direction = piece.piece_dir;
-		if (ChessBotPawnCanAdvance(piece.location, direction))
-		{
-			mobility = 1;
-			if (ChessBotPawnCanDouble(piece, y))
-				mobility = 2;
-		}
-		if ((x > 1))
-			mobility = (mobility + ChessBotPawnCanCapture(piece, ((piece.location - 10) + direction), y));
-		if ((x < 8))
-			mobility = (mobility + ChessBotPawnCanCapture(piece, ((piece.location + 10) + direction), y));
-		return (mobility);
-	}
-	if ((piece_type == CHESS_KNIGHT))
-	{
-		mobility = (mobility + ChessBotStepMobility((x + 2), (y + 1), side));
-		mobility = (mobility + ChessBotStepMobility((x + 2), (y - 1), side));
-		mobility = (mobility + ChessBotStepMobility((x - 2), (y + 1), side));
-		mobility = (mobility + ChessBotStepMobility((x - 2), (y - 1), side));
-		mobility = (mobility + ChessBotStepMobility((x + 1), (y + 2), side));
-		mobility = (mobility + ChessBotStepMobility((x + 1), (y - 2), side));
-		mobility = (mobility + ChessBotStepMobility((x - 1), (y + 2), side));
-		mobility = (mobility + ChessBotStepMobility((x - 1), (y - 2), side));
-		return (mobility);
-	}
-	if ((piece_type == CHESS_KING))
-	{
-		// Castling destinations are deliberately not counted as reach.
-		mobility = (mobility + ChessBotStepMobility((x + 1), y, side));
-		mobility = (mobility + ChessBotStepMobility((x - 1), y, side));
-		mobility = (mobility + ChessBotStepMobility(x, (y + 1), side));
-		mobility = (mobility + ChessBotStepMobility(x, (y - 1), side));
-		mobility = (mobility + ChessBotStepMobility((x + 1), (y + 1), side));
-		mobility = (mobility + ChessBotStepMobility((x + 1), (y - 1), side));
-		mobility = (mobility + ChessBotStepMobility((x - 1), (y + 1), side));
-		mobility = (mobility + ChessBotStepMobility((x - 1), (y - 1), side));
-		return (mobility);
-	}
-	if (((piece_type == CHESS_ROOK) || (piece_type == CHESS_QUEEN)))
-	{
-		mobility = (mobility + ChessBotRayMobility(x, y, 1, 0, side));
-		mobility = (mobility + ChessBotRayMobility(x, y, -1, 0, side));
-		mobility = (mobility + ChessBotRayMobility(x, y, 0, 1, side));
-		mobility = (mobility + ChessBotRayMobility(x, y, 0, -1, side));
-	}
-	if (((piece_type == CHESS_BISHOP) || (piece_type == CHESS_QUEEN)))
-	{
-		mobility = (mobility + ChessBotRayMobility(x, y, 1, 1, side));
-		mobility = (mobility + ChessBotRayMobility(x, y, 1, -1, side));
-		mobility = (mobility + ChessBotRayMobility(x, y, -1, 1, side));
-		mobility = (mobility + ChessBotRayMobility(x, y, -1, -1, side));
-	}
-	return (mobility);
-};
-
-// Results of ChessBotSideScore beyond the score itself.
-float chess_scan_material;	// everything but pawns and king
-float chess_scan_king_center;	// how central the king stands, 0 to 6
-
-// Scores one side except for its king's distance from the centre, whose sign
-// depends on the material left on both sides.
-float(entity side, float own_files, float enemy_files) ChessBotSideScore =
+// Scores what one side's pieces make of the position: reach, open files, king
+// shelter and the bishop pair.
+float(entity side, float own_files, float enemy_files) ChessBotActivityScore =
 {
 	local entity piece;
+	local entity from;
+	local entity sq;
+	local entity target;
 	local float piece_type;
-	local float x;
-	local float y;
-	local float center;
-	local float mobility;
-	local float advance;
+	local float reach;
 	local float bishops;
-	local float material;
 	local float score;
 
 	score = 0;
 	bishops = 0;
-	material = 0;
-	chess_scan_king_center = 0;
 	piece = side.piece_first;
-	while ((piece != world))
+	while (piece)
 	{
-		if ((piece.health > 0))
+		from = piece.at;
+		if (from)
 		{
-			piece_type = piece.chess_type;
-			x = floor((piece.location / 10));
-			y = (piece.location - (x * 10));
-			center = (7 - (fabs((4.5 - x)) + fabs((4.5 - y))));
-			mobility = ChessBotPseudoMobility(piece, piece_type, x, y);
-			// Ranks advanced from the second rank, seen from this side.
-			advance = (y - 2);
-			if ((piece.piece_dir < 0))
-				advance = (7 - y);
+			piece_type = piece.cs_type;
+			reach = 0;
 			if ((piece_type == CHESS_PAWN))
 			{
-				score = (((score + 100) + (advance * 5)) + (mobility * 2));
-				if (((x >= 3) && (x <= 6)))
-					score = (score + 3);
+				if ((piece.piece_dir > 0))
+				{
+					sq = from.sq_n;
+					if (!sq.sq_piece)
+					{
+						reach = 1;
+						if ((from.sq_y == 2))
+						{
+							if (!sq.sq_n.sq_piece)
+								reach = 2;
+						}
+					}
+					CHESS_REACH_PAWN(sq_nw)
+					CHESS_REACH_PAWN(sq_ne)
+				}
+				else
+				{
+					sq = from.sq_s;
+					if (!sq.sq_piece)
+					{
+						reach = 1;
+						if ((from.sq_y == 7))
+						{
+							if (!sq.sq_s.sq_piece)
+								reach = 2;
+						}
+					}
+					CHESS_REACH_PAWN(sq_sw)
+					CHESS_REACH_PAWN(sq_se)
+				}
+				score = (score + (reach * 2));
 			}
 			else if ((piece_type == CHESS_KNIGHT))
 			{
-				material = (material + 320);
-				score = ((score + (center * 6)) + (mobility * 3));
+				CHESS_REACH_STEP(sq_k1)
+				CHESS_REACH_STEP(sq_k2)
+				CHESS_REACH_STEP(sq_k3)
+				CHESS_REACH_STEP(sq_k4)
+				CHESS_REACH_STEP(sq_k5)
+				CHESS_REACH_STEP(sq_k6)
+				CHESS_REACH_STEP(sq_k7)
+				CHESS_REACH_STEP(sq_k8)
+				score = (score + (reach * 3));
 			}
-			else if ((piece_type == CHESS_BISHOP))
+			else if ((piece_type == CHESS_KING))
 			{
-				material = (material + 330);
-				bishops = (bishops + 1);
-				score = ((score + (center * 3)) + (mobility * 3));
-			}
-			else if ((piece_type == CHESS_ROOK))
-			{
-				material = (material + 500);
-				score = ((score + ChessBotRookFileScore(x, own_files, enemy_files)) + (mobility * 2));
-				if ((advance == 5))
-					score = (score + 12);
-			}
-			else if ((piece_type == CHESS_QUEEN))
-			{
-				material = (material + 900);
-				score = ((score + center) + mobility);
+				CHESS_REACH_STEP(sq_n)
+				CHESS_REACH_STEP(sq_s)
+				CHESS_REACH_STEP(sq_e)
+				CHESS_REACH_STEP(sq_w)
+				CHESS_REACH_STEP(sq_ne)
+				CHESS_REACH_STEP(sq_nw)
+				CHESS_REACH_STEP(sq_se)
+				CHESS_REACH_STEP(sq_sw)
+				score = (score + reach);
+				if ((piece.cs_moved && ((from.sq_x == 3) || (from.sq_x == 7))))
+					score = (score + 25);
+				sq = from.sq_n;
+				if ((piece.piece_dir < 0))
+					sq = from.sq_s;
+				if (sq)
+				{
+					CHESS_SHIELD_PAWN(sq)
+					sq = sq.sq_w;
+					CHESS_SHIELD_PAWN(sq)
+					sq = from.sq_ne;
+					if ((piece.piece_dir < 0))
+						sq = from.sq_se;
+					CHESS_SHIELD_PAWN(sq)
+				}
 			}
 			else
 			{
-				chess_scan_king_center = center;
-				score = (((score + 20000) + ChessBotKingSafetyScore(piece, x, y)) + mobility);
+				if ((piece_type != CHESS_BISHOP))
+				{
+					CHESS_REACH_RAY(sq_n)
+					CHESS_REACH_RAY(sq_s)
+					CHESS_REACH_RAY(sq_e)
+					CHESS_REACH_RAY(sq_w)
+				}
+				if ((piece_type != CHESS_ROOK))
+				{
+					CHESS_REACH_RAY(sq_ne)
+					CHESS_REACH_RAY(sq_nw)
+					CHESS_REACH_RAY(sq_se)
+					CHESS_REACH_RAY(sq_sw)
+				}
+				if ((piece_type == CHESS_BISHOP))
+				{
+					bishops = (bishops + 1);
+					score = (score + (reach * 3));
+				}
+				else if ((piece_type == CHESS_ROOK))
+					score = ((score + ChessBotRookFileScore(from.sq_x, own_files, enemy_files)) + (reach * 2));
+				else
+					score = (score + reach);
 			}
 		}
 		piece = piece.piece_next;
 	}
 	if ((bishops >= 2))
 		score = (score + 25);
-	chess_scan_material = material;
-	return ((score + material));
+	return (score);
 };
 
-float(entity side) ChessBotEvaluate =
+// Activity rarely moves the score further than this, so a position whose
+// material and pawns already put it this far outside the window needs no more.
+float CHESS_LAZY_MARGIN = 90;
+
+float(entity node, float alpha, float beta) ChessBotEvaluate =
 {
+	local entity white;
+	local entity black;
 	local float score;
 	local float king_center;
-	local float material;
+	local float direction;
 
-	if (((side == world) || (side.opponent == world)))
-		return (0);
-	ChessBotLoadPawnStructure(side);
-	if ((side.chess_team == "black"))
+	ChessBotLoadPawnStructure(node);
+	direction = node.n_side.bot_dir;
+	score = ((node.n_static + chess_pawn_white) - chess_pawn_black);
+	king_center = (score * direction);
+	if (((king_center - CHESS_LAZY_MARGIN) >= beta))
+		return (king_center);
+	if (((king_center + CHESS_LAZY_MARGIN) <= alpha))
+		return (king_center);
+	white = node.n_side;
+	black = white.opponent;
+	if ((direction < 0))
 	{
-		score = ((chess_pawn_black - chess_pawn_white) + ChessBotSideScore(side, chess_pawn_black_files, chess_pawn_white_files));
-		material = chess_scan_material;
-		king_center = chess_scan_king_center;
-		score = (score - ChessBotSideScore(side.opponent, chess_pawn_white_files, chess_pawn_black_files));
-	}
-	else
-	{
-		score = ((chess_pawn_white - chess_pawn_black) + ChessBotSideScore(side, chess_pawn_white_files, chess_pawn_black_files));
-		material = chess_scan_material;
-		king_center = chess_scan_king_center;
-		score = (score - ChessBotSideScore(side.opponent, chess_pawn_black_files, chess_pawn_white_files));
+		black = node.n_side;
+		white = black.opponent;
 	}
 	// Kings belong in the centre once the heavy pieces are gone and away from
 	// it before then.
-	king_center = ((king_center - chess_scan_king_center) * 4);
-	if (((material + chess_scan_material) <= 2600))
-		return ((score + king_center));
-	return ((score - king_center));
+	king_center = ((white.bot_king.at.sq_center - black.bot_king.at.sq_center) * 4);
+	if (((node.n_white_material + node.n_black_material) > 2600))
+		king_center = (0 - king_center);
+	score = (score + king_center);
+	score = (score + ChessBotActivityScore(white, chess_pawn_white_files, chess_pawn_black_files));
+	score = (score - ChessBotActivityScore(black, chess_pawn_black_files, chess_pawn_white_files));
+	return ((score * direction));
 };
+
+// ---------------------------------------------------------------------------
+// Attacks
+// ---------------------------------------------------------------------------
+
+// The first piece met along a ray decides: a slider of the right kind attacks
+// from anywhere on it, a king only from the first square.
+#define CHESS_ATTACK_RAY(link, slider) \
+	at_sq = target.link; \
+	if (at_sq) \
+	{ \
+		piece = at_sq.sq_piece; \
+		if (piece) \
+		{ \
+			if ((piece.owner == side)) \
+			{ \
+				piece_type = piece.cs_type; \
+				if ((((piece_type == slider) || (piece_type == CHESS_QUEEN)) || (piece_type == CHESS_KING))) \
+					return (TRUE); \
+			} \
+		} \
+		else \
+		{ \
+			at_sq = at_sq.link; \
+			while (at_sq) \
+			{ \
+				piece = at_sq.sq_piece; \
+				if (piece) \
+				{ \
+					if ((piece.owner == side)) \
+					{ \
+						piece_type = piece.cs_type; \
+						if (((piece_type == slider) || (piece_type == CHESS_QUEEN))) \
+							return (TRUE); \
+					} \
+					at_sq = world; \
+				} \
+				else \
+					at_sq = at_sq.link; \
+			} \
+		} \
+	}
+
+#define CHESS_ATTACK_JUMP(link, wanted) \
+	at_sq = target.link; \
+	if (at_sq) \
+	{ \
+		piece = at_sq.sq_piece; \
+		if (piece) \
+		{ \
+			if (((piece.cs_type == wanted) && (piece.owner == side))) \
+				return (TRUE); \
+		} \
+	}
+
+float(entity target, entity side) ChessBotPawnAttacks =
+{
+	local entity at_sq;
+	local entity piece;
+
+	if ((side.bot_dir > 0))
+	{
+		CHESS_ATTACK_JUMP(sq_sw, CHESS_PAWN)
+		CHESS_ATTACK_JUMP(sq_se, CHESS_PAWN)
+	}
+	else
+	{
+		CHESS_ATTACK_JUMP(sq_nw, CHESS_PAWN)
+		CHESS_ATTACK_JUMP(sq_ne, CHESS_PAWN)
+	}
+	return (FALSE);
+};
+
+// Does this side attack the square?
+float(entity target, entity side) ChessBotAttacks =
+{
+	local entity at_sq;
+	local entity piece;
+	local float piece_type;
+
+	CHESS_ATTACK_RAY(sq_n, CHESS_ROOK)
+	CHESS_ATTACK_RAY(sq_s, CHESS_ROOK)
+	CHESS_ATTACK_RAY(sq_e, CHESS_ROOK)
+	CHESS_ATTACK_RAY(sq_w, CHESS_ROOK)
+	CHESS_ATTACK_RAY(sq_ne, CHESS_BISHOP)
+	CHESS_ATTACK_RAY(sq_nw, CHESS_BISHOP)
+	CHESS_ATTACK_RAY(sq_se, CHESS_BISHOP)
+	CHESS_ATTACK_RAY(sq_sw, CHESS_BISHOP)
+	CHESS_ATTACK_JUMP(sq_k1, CHESS_KNIGHT)
+	CHESS_ATTACK_JUMP(sq_k2, CHESS_KNIGHT)
+	CHESS_ATTACK_JUMP(sq_k3, CHESS_KNIGHT)
+	CHESS_ATTACK_JUMP(sq_k4, CHESS_KNIGHT)
+	CHESS_ATTACK_JUMP(sq_k5, CHESS_KNIGHT)
+	CHESS_ATTACK_JUMP(sq_k6, CHESS_KNIGHT)
+	CHESS_ATTACK_JUMP(sq_k7, CHESS_KNIGHT)
+	CHESS_ATTACK_JUMP(sq_k8, CHESS_KNIGHT)
+	return (ChessBotPawnAttacks(target, side));
+};
+
+#define CHESS_EXPOSED_RAY(link) \
+	sq = king_at.link; \
+	while (sq) \
+	{ \
+		piece = sq.sq_piece; \
+		if (piece) \
+		{ \
+			if ((piece.owner != side)) \
+				return (FALSE); \
+			return (((piece.cs_type == slider) || (piece.cs_type == CHESS_QUEEN))); \
+		} \
+		sq = sq.link; \
+	} \
+	return (FALSE);
+
+// A piece leaving a square can only expose its king along the line joining them,
+// so when the king was not already in check that one ray decides legality.
+float(entity king_at, entity left, entity side) ChessBotExposed =
+{
+	local entity sq;
+	local entity piece;
+	local float dx;
+	local float dy;
+	local float slider;
+
+	dx = (left.sq_x - king_at.sq_x);
+	dy = (left.sq_y - king_at.sq_y);
+	slider = CHESS_ROOK;
+	if ((dx == 0))
+	{
+		if ((dy > 0))
+		{
+			CHESS_EXPOSED_RAY(sq_n)
+		}
+		CHESS_EXPOSED_RAY(sq_s)
+	}
+	if ((dy == 0))
+	{
+		if ((dx > 0))
+		{
+			CHESS_EXPOSED_RAY(sq_e)
+		}
+		CHESS_EXPOSED_RAY(sq_w)
+	}
+	slider = CHESS_BISHOP;
+	if ((dx == dy))
+	{
+		if ((dx > 0))
+		{
+			CHESS_EXPOSED_RAY(sq_ne)
+		}
+		CHESS_EXPOSED_RAY(sq_sw)
+	}
+	if (((dx + dy) == 0))
+	{
+		if ((dx > 0))
+		{
+			CHESS_EXPOSED_RAY(sq_se)
+		}
+		CHESS_EXPOSED_RAY(sq_nw)
+	}
+	return (FALSE);
+};
+
+float CHESS_MOVE_PROMOTION = 4096;
+
+// The lists being filled, first to be searched first.
+float chess_gen_list1;
+float chess_gen_list2;
+float chess_gen_list3;
+float chess_gen_list4;
+
+// Captures go in by the value of the victim. One that a more valuable piece
+// makes goes last, since it may well lose material.
+void(entity piece, entity victim, entity target) ChessBotPushCapture =
+{
+	local float move;
+	local float victim_type;
+
+	move = (piece.at.sq_index + (target.sq_index * BOT_MOVE_TO));
+	victim_type = victim.cs_type;
+	if ((piece.cs_type == CHESS_PAWN))
+	{
+		if (((target.sq_y == 8) || (target.sq_y == 1)))
+		{
+			BOT_PUSH(chess_gen_list4, (move + CHESS_MOVE_PROMOTION))
+			BOT_PUSH(chess_gen_list4, (move + (CHESS_MOVE_PROMOTION * 2)))
+			BOT_PUSH(chess_gen_list4, (move + (CHESS_MOVE_PROMOTION * 3)))
+			BOT_PUSH(chess_gen_list1, move)
+			return;
+		}
+	}
+	if ((victim_type == CHESS_QUEEN))
+	{
+		BOT_PUSH(chess_gen_list1, move)
+		return;
+	}
+	if (((piece.cs_material > (victim.cs_material + 50)) && (victim_type != CHESS_PAWN)))
+	{
+		BOT_PUSH(chess_gen_list4, move)
+		return;
+	}
+	if ((victim_type == CHESS_ROOK))
+	{
+		BOT_PUSH(chess_gen_list1, move)
+		return;
+	}
+	if ((victim_type == CHESS_PAWN))
+	{
+		if ((piece.cs_type == CHESS_PAWN))
+		{
+			BOT_PUSH(chess_gen_list3, move)
+			return;
+		}
+		BOT_PUSH(chess_gen_list4, move)
+		return;
+	}
+	BOT_PUSH(chess_gen_list2, move)
+};
+
+#define CHESS_CAPTURE_RAY(link) \
+	sq = from.link; \
+	while (sq) \
+	{ \
+		target = sq.sq_piece; \
+		if (target) \
+		{ \
+			if ((target.owner != side)) \
+				ChessBotPushCapture(piece, target, sq); \
+			sq = world; \
+		} \
+		else \
+			sq = sq.link; \
+	}
+
+#define CHESS_CAPTURE_STEP(link) \
+	sq = from.link; \
+	if (sq) \
+	{ \
+		target = sq.sq_piece; \
+		if (target) \
+		{ \
+			if ((target.owner != side)) \
+				ChessBotPushCapture(piece, target, sq); \
+		} \
+	}
+
+#define CHESS_CAPTURE_PAWN(link) \
+	sq = from.link; \
+	if (sq) \
+	{ \
+		target = sq.sq_piece; \
+		if (target) \
+		{ \
+			if ((target.owner != side)) \
+				ChessBotPushCapture(piece, target, sq); \
+		} \
+		else if ((sq == node.n_ep)) \
+		{ \
+			BOT_PUSH(chess_gen_list3, (from.sq_index + (sq.sq_index * BOT_MOVE_TO))) \
+		} \
+	}
+
+// Lists every capture and every promotion to a queen.
+void(entity node) ChessBotListCaptures =
+{
+	local entity side;
+	local entity piece;
+	local entity from;
+	local entity sq;
+	local entity target;
+	local float piece_type;
+
+	chess_gen_list1 = 0;
+	chess_gen_list2 = 0;
+	chess_gen_list3 = 0;
+	chess_gen_list4 = 0;
+	side = node.n_side;
+	piece = side.piece_first;
+	while (piece)
+	{
+		from = piece.at;
+		if (from)
+		{
+			piece_type = piece.cs_type;
+			if ((piece_type == CHESS_PAWN))
+			{
+				if ((piece.piece_dir > 0))
+				{
+					CHESS_CAPTURE_PAWN(sq_ne)
+					CHESS_CAPTURE_PAWN(sq_nw)
+					sq = from.sq_n;
+				}
+				else
+				{
+					CHESS_CAPTURE_PAWN(sq_se)
+					CHESS_CAPTURE_PAWN(sq_sw)
+					sq = from.sq_s;
+				}
+				if (((sq.sq_y == 8) || (sq.sq_y == 1)))
+				{
+					if (!sq.sq_piece)
+					{
+						BOT_PUSH(chess_gen_list1, (from.sq_index + (sq.sq_index * BOT_MOVE_TO)))
+						BOT_PUSH(chess_gen_list4, ((from.sq_index + (sq.sq_index * BOT_MOVE_TO)) + (CHESS_MOVE_PROMOTION * 3)))
+					}
+				}
+			}
+			else if ((piece_type == CHESS_KNIGHT))
+			{
+				CHESS_CAPTURE_STEP(sq_k1)
+				CHESS_CAPTURE_STEP(sq_k2)
+				CHESS_CAPTURE_STEP(sq_k3)
+				CHESS_CAPTURE_STEP(sq_k4)
+				CHESS_CAPTURE_STEP(sq_k5)
+				CHESS_CAPTURE_STEP(sq_k6)
+				CHESS_CAPTURE_STEP(sq_k7)
+				CHESS_CAPTURE_STEP(sq_k8)
+			}
+			else if ((piece_type == CHESS_KING))
+			{
+				CHESS_CAPTURE_STEP(sq_n)
+				CHESS_CAPTURE_STEP(sq_s)
+				CHESS_CAPTURE_STEP(sq_e)
+				CHESS_CAPTURE_STEP(sq_w)
+				CHESS_CAPTURE_STEP(sq_ne)
+				CHESS_CAPTURE_STEP(sq_nw)
+				CHESS_CAPTURE_STEP(sq_se)
+				CHESS_CAPTURE_STEP(sq_sw)
+			}
+			else
+			{
+				if ((piece_type != CHESS_BISHOP))
+				{
+					CHESS_CAPTURE_RAY(sq_n)
+					CHESS_CAPTURE_RAY(sq_s)
+					CHESS_CAPTURE_RAY(sq_e)
+					CHESS_CAPTURE_RAY(sq_w)
+				}
+				if ((piece_type != CHESS_ROOK))
+				{
+					CHESS_CAPTURE_RAY(sq_ne)
+					CHESS_CAPTURE_RAY(sq_nw)
+					CHESS_CAPTURE_RAY(sq_se)
+					CHESS_CAPTURE_RAY(sq_sw)
+				}
+			}
+		}
+		piece = piece.piece_next;
+	}
+};
+
+// Quiet moves: killers first, then moves that have caused cutoffs before.
+#define CHESS_QUIET(hist) \
+	move = (from_index + (sq.sq_index * BOT_MOVE_TO)); \
+	if (((move == killer1) || (move == killer2))) \
+	{ \
+		BOT_PUSH(chess_gen_list1, move) \
+	} \
+	else if ((sq.hist > 0)) \
+	{ \
+		BOT_PUSH(chess_gen_list2, move) \
+	} \
+	else \
+	{ \
+		BOT_PUSH(chess_gen_list3, move) \
+	}
+
+#define CHESS_QUIET_STEP(link, hist) \
+	sq = from.link; \
+	if (sq) \
+	{ \
+		if (!sq.sq_piece) \
+		{ \
+			CHESS_QUIET(hist) \
+		} \
+	}
+
+#define CHESS_QUIET_RAY(link, hist) \
+	sq = from.link; \
+	while (sq) \
+	{ \
+		if (sq.sq_piece) \
+			sq = world; \
+		else \
+		{ \
+			CHESS_QUIET(hist) \
+			sq = sq.link; \
+		} \
+	}
+
+// Castling is legal when neither piece has moved, nothing stands between them
+// and the king neither starts, passes nor lands on an attacked square.
+void(entity node, entity king) ChessBotListCastling =
+{
+	local entity from;
+	local entity rook;
+	local entity enemy;
+
+	if ((king.cs_moved || node.n_check))
+		return;
+	from = king.at;
+	if ((from.sq_x != 5))
+		return;
+	enemy = node.n_side.opponent;
+	if ((!from.sq_e.sq_piece && !from.sq_e.sq_e.sq_piece))
+	{
+		rook = from.sq_e.sq_e.sq_e.sq_piece;
+		if (rook)
+		{
+			if ((((rook.cs_type == CHESS_ROOK) && !rook.cs_moved) && (rook.owner == king.owner)))
+			{
+				if (!ChessBotAttacks(from.sq_e, enemy))
+				{
+					BOT_PUSH(chess_gen_list2, (from.sq_index + (from.sq_e.sq_e.sq_index * BOT_MOVE_TO)))
+				}
+			}
+		}
+	}
+	if (((!from.sq_w.sq_piece && !from.sq_w.sq_w.sq_piece) && !from.sq_w.sq_w.sq_w.sq_piece))
+	{
+		rook = from.sq_w.sq_w.sq_w.sq_w.sq_piece;
+		if (rook)
+		{
+			if ((((rook.cs_type == CHESS_ROOK) && !rook.cs_moved) && (rook.owner == king.owner)))
+			{
+				if (!ChessBotAttacks(from.sq_w, enemy))
+				{
+					BOT_PUSH(chess_gen_list2, (from.sq_index + (from.sq_w.sq_w.sq_index * BOT_MOVE_TO)))
+				}
+			}
+		}
+	}
+};
+
+void(entity node) ChessBotListQuiets =
+{
+	local entity piece;
+	local entity from;
+	local entity sq;
+	local float piece_type;
+	local float from_index;
+	local float move;
+	local float killer1;
+	local float killer2;
+
+	chess_gen_list1 = 0;
+	chess_gen_list2 = 0;
+	chess_gen_list3 = 0;
+	killer1 = node.n_killer1;
+	killer2 = node.n_killer2;
+	piece = node.n_side.piece_first;
+	while (piece)
+	{
+		from = piece.at;
+		if (from)
+		{
+			from_index = from.sq_index;
+			piece_type = piece.cs_type;
+			if ((piece_type == CHESS_PAWN))
+			{
+				if ((piece.piece_dir > 0))
+				{
+					sq = from.sq_n;
+					if (!sq.sq_piece)
+					{
+						if ((sq.sq_y == 8))
+						{
+							move = ((from_index + (sq.sq_index * BOT_MOVE_TO)) + CHESS_MOVE_PROMOTION);
+							BOT_PUSH(chess_gen_list3, move)
+							BOT_PUSH(chess_gen_list3, (move + CHESS_MOVE_PROMOTION))
+						}
+						else
+						{
+							CHESS_QUIET(sq_hist1)
+							if ((sq.sq_y == 3))
+							{
+								sq = sq.sq_n;
+								if (!sq.sq_piece)
+								{
+									CHESS_QUIET(sq_hist1)
+								}
+							}
+						}
+					}
+				}
+				else
+				{
+					sq = from.sq_s;
+					if (!sq.sq_piece)
+					{
+						if ((sq.sq_y == 1))
+						{
+							move = ((from_index + (sq.sq_index * BOT_MOVE_TO)) + CHESS_MOVE_PROMOTION);
+							BOT_PUSH(chess_gen_list3, move)
+							BOT_PUSH(chess_gen_list3, (move + CHESS_MOVE_PROMOTION))
+						}
+						else
+						{
+							CHESS_QUIET(sq_hist1)
+							if ((sq.sq_y == 6))
+							{
+								sq = sq.sq_s;
+								if (!sq.sq_piece)
+								{
+									CHESS_QUIET(sq_hist1)
+								}
+							}
+						}
+					}
+				}
+			}
+			else if ((piece_type == CHESS_KNIGHT))
+			{
+				CHESS_QUIET_STEP(sq_k1, sq_hist2)
+				CHESS_QUIET_STEP(sq_k2, sq_hist2)
+				CHESS_QUIET_STEP(sq_k3, sq_hist2)
+				CHESS_QUIET_STEP(sq_k4, sq_hist2)
+				CHESS_QUIET_STEP(sq_k5, sq_hist2)
+				CHESS_QUIET_STEP(sq_k6, sq_hist2)
+				CHESS_QUIET_STEP(sq_k7, sq_hist2)
+				CHESS_QUIET_STEP(sq_k8, sq_hist2)
+			}
+			else if ((piece_type == CHESS_BISHOP))
+			{
+				CHESS_QUIET_RAY(sq_ne, sq_hist3)
+				CHESS_QUIET_RAY(sq_nw, sq_hist3)
+				CHESS_QUIET_RAY(sq_se, sq_hist3)
+				CHESS_QUIET_RAY(sq_sw, sq_hist3)
+			}
+			else if ((piece_type == CHESS_ROOK))
+			{
+				CHESS_QUIET_RAY(sq_n, sq_hist4)
+				CHESS_QUIET_RAY(sq_s, sq_hist4)
+				CHESS_QUIET_RAY(sq_e, sq_hist4)
+				CHESS_QUIET_RAY(sq_w, sq_hist4)
+			}
+			else if ((piece_type == CHESS_QUEEN))
+			{
+				CHESS_QUIET_RAY(sq_n, sq_hist5)
+				CHESS_QUIET_RAY(sq_s, sq_hist5)
+				CHESS_QUIET_RAY(sq_e, sq_hist5)
+				CHESS_QUIET_RAY(sq_w, sq_hist5)
+				CHESS_QUIET_RAY(sq_ne, sq_hist5)
+				CHESS_QUIET_RAY(sq_nw, sq_hist5)
+				CHESS_QUIET_RAY(sq_se, sq_hist5)
+				CHESS_QUIET_RAY(sq_sw, sq_hist5)
+			}
+			else
+			{
+				CHESS_QUIET_STEP(sq_n, sq_hist6)
+				CHESS_QUIET_STEP(sq_s, sq_hist6)
+				CHESS_QUIET_STEP(sq_e, sq_hist6)
+				CHESS_QUIET_STEP(sq_w, sq_hist6)
+				CHESS_QUIET_STEP(sq_ne, sq_hist6)
+				CHESS_QUIET_STEP(sq_nw, sq_hist6)
+				CHESS_QUIET_STEP(sq_se, sq_hist6)
+				CHESS_QUIET_STEP(sq_sw, sq_hist6)
+				ChessBotListCastling(node, piece);
+			}
+		}
+		piece = piece.piece_next;
+	}
+};
+
+// Makes a pseudo-legal move on the squares and fills in the next ply's node.
+// Returns FALSE, with the move already taken back, if it leaves the king in check.
+float(entity node, float move) ChessBotMakeMove =
+{
+	local entity next;
+	local entity side;
+	local entity enemy;
+	local entity piece;
+	local entity from;
+	local entity target;
+	local entity captured;
+	local entity captured_at;
+	local entity rook;
+	local entity rook_from;
+	local entity rook_to;
+	local float promotion;
+	local float to_index;
+	local float piece_type;
+	local float direction;
+	local float full_test;
+	local float reversible;
+	local float pawn_from1;
+	local float pawn_from2;
+	local float key1;
+	local float key2;
+	local float score;
+	local float legal;
+
+	node.n_move = move;
+	promotion = floor((move / CHESS_MOVE_PROMOTION));
+	move = (move - (promotion * CHESS_MOVE_PROMOTION));
+	to_index = floor((move / BOT_MOVE_TO));
+	from = bot_square[(move - (to_index * BOT_MOVE_TO))];
+	target = bot_square[to_index];
+	next = node.n_next;
+	side = node.n_side;
+	enemy = side.opponent;
+	piece = from.sq_piece;
+	piece_type = piece.cs_type;
+	direction = piece.piece_dir;
+	captured = target.sq_piece;
+	captured_at = target;
+	rook = world;
+	full_test = node.n_check;
+	reversible = (node.n_reversible + 1);
+	next.n_ep = world;
+	node.n_move_quiet = !captured;
+	if ((piece_type == CHESS_PAWN))
+	{
+		reversible = 0;
+		if (((target.sq_y == 8) || (target.sq_y == 1)))
+			node.n_move_quiet = FALSE;
+		if (!captured)
+		{
+			if ((target.sq_x != from.sq_x))
+			{
+				// En passant clears two squares, so test the king in full.
+				if ((direction > 0))
+					captured_at = target.sq_s;
+				else
+					captured_at = target.sq_n;
+				captured = captured_at.sq_piece;
+				full_test = TRUE;
+				node.n_move_quiet = FALSE;
+			}
+			else if ((fabs((target.sq_y - from.sq_y)) == 2))
+				next.n_ep = ChessBotEnPassantSquare(target, direction);
+		}
+	}
+	else if ((piece_type == CHESS_KING))
+	{
+		full_test = TRUE;
+		if (((target.sq_x - from.sq_x) == 2))
+		{
+			rook_from = target.sq_e;
+			rook_to = target.sq_w;
+			rook = rook_from.sq_piece;
+		}
+		else if (((from.sq_x - target.sq_x) == 2))
+		{
+			rook_from = target.sq_w.sq_w;
+			rook_to = target.sq_e;
+			rook = rook_from.sq_piece;
+		}
+	}
+	if (captured)
+	{
+		captured_at.sq_piece = world;
+		captured.at = world;
+		reversible = 0;
+	}
+	from.sq_piece = world;
+	target.sq_piece = piece;
+	piece.at = target;
+	if (rook)
+	{
+		rook_from.sq_piece = world;
+		rook_to.sq_piece = rook;
+		rook.at = rook_to;
+	}
+	if (full_test)
+		legal = !ChessBotAttacks(side.bot_king.at, enemy);
+	else
+		legal = !ChessBotExposed(side.bot_king.at, from, enemy);
+	if (!legal)
+	{
+		target.sq_piece = world;
+		from.sq_piece = piece;
+		piece.at = from;
+		if (captured)
+		{
+			captured_at.sq_piece = captured;
+			captured.at = captured_at;
+		}
+		if (rook)
+		{
+			rook_to.sq_piece = world;
+			rook_from.sq_piece = rook;
+			rook.at = rook_from;
+		}
+		return (FALSE);
+	}
+	node.n_piece = piece;
+	node.n_from = from;
+	node.n_to = target;
+	node.n_captured = captured;
+	node.n_captured_at = captured_at;
+	node.n_rook = rook;
+	node.n_rook_from = rook_from;
+	node.n_rook_to = rook_to;
+	node.n_old_type = piece_type;
+	node.n_old_moved = piece.cs_moved;
+	node.n_old_code = piece.cs_code;
+	node.n_old_value = piece.cs_value;
+	node.n_old_material = piece.cs_material;
+
+	next.n_side = enemy;
+	next.n_reversible = reversible;
+	next.n_white_material = node.n_white_material;
+	next.n_black_material = node.n_black_material;
+	pawn_from1 = 0;
+	pawn_from2 = 0;
+	key1 = (piece.cs_code * from.sq_key1);
+	key2 = (piece.cs_code * from.sq_key2);
+	if ((piece_type == CHESS_PAWN))
+	{
+		pawn_from1 = key1;
+		pawn_from2 = key2;
+	}
+	score = (node.n_static - (piece.cs_value * direction));
+	key1 = (node.n_key1 - key1);
+	key2 = (node.n_key2 - key2);
+	if (((piece_type == CHESS_PAWN) && ((target.sq_y == 8) || (target.sq_y == 1))))
+	{
+		if ((promotion == 0)) piece_type = CHESS_QUEEN;
+		else if ((promotion == 1)) piece_type = CHESS_ROOK;
+		else if ((promotion == 2)) piece_type = CHESS_BISHOP;
+		else piece_type = CHESS_KNIGHT;
+		piece.cs_type = piece_type;
+		piece.cs_moved = TRUE;
+		piece.cs_code = ChessBotKeyCode(piece);
+		piece.cs_material = ChessBotTypeMaterial(piece_type);
+		if ((direction > 0))
+			next.n_white_material = (next.n_white_material + piece.cs_material);
+		else
+			next.n_black_material = (next.n_black_material + piece.cs_material);
+	}
+	else if (!piece.cs_moved)
+	{
+		if (((piece_type == CHESS_KING) || (piece_type == CHESS_ROOK)))
+		{
+			piece.cs_moved = TRUE;
+			piece.cs_code = ChessBotKeyCode(piece);
+		}
+	}
+	piece.cs_value = ChessBotSquareValue(piece_type, direction, target);
+	score = (score + (piece.cs_value * direction));
+	key1 = (key1 + (piece.cs_code * target.sq_key1));
+	key2 = (key2 + (piece.cs_code * target.sq_key2));
+	if ((piece_type == CHESS_PAWN))
+	{
+		pawn_from1 = (pawn_from1 - (piece.cs_code * target.sq_key1));
+		pawn_from2 = (pawn_from2 - (piece.cs_code * target.sq_key2));
+	}
+	if (captured)
+	{
+		score = (score + (captured.cs_value * direction));
+		key1 = (key1 - (captured.cs_code * captured_at.sq_key1));
+		key2 = (key2 - (captured.cs_code * captured_at.sq_key2));
+		if ((captured.cs_type == CHESS_PAWN))
+		{
+			pawn_from1 = (pawn_from1 + (captured.cs_code * captured_at.sq_key1));
+			pawn_from2 = (pawn_from2 + (captured.cs_code * captured_at.sq_key2));
+		}
+		else if ((direction > 0))
+			next.n_black_material = (next.n_black_material - captured.cs_material);
+		else
+			next.n_white_material = (next.n_white_material - captured.cs_material);
+	}
+	if (rook)
+	{
+		key1 = (key1 - (rook.cs_code * rook_from.sq_key1));
+		key2 = (key2 - (rook.cs_code * rook_from.sq_key2));
+		rook.cs_moved = TRUE;
+		rook.cs_code = ChessBotKeyCode(rook);
+		key1 = (key1 + (rook.cs_code * rook_to.sq_key1));
+		key2 = (key2 + (rook.cs_code * rook_to.sq_key2));
+	}
+	next.n_static = score;
+	next.n_key1 = key1;
+	next.n_key2 = key2;
+	next.n_pawn_key1 = (node.n_pawn_key1 - pawn_from1);
+	next.n_pawn_key2 = (node.n_pawn_key2 - pawn_from2);
+	ChessBotBuildHash(next);
+	return (TRUE);
+};
+
+void(entity node) ChessBotTakeBack =
+{
+	local entity piece;
+	local entity from;
+	local entity target;
+	local entity captured;
+	local entity rook;
+
+	piece = node.n_piece;
+	from = node.n_from;
+	target = node.n_to;
+	target.sq_piece = world;
+	from.sq_piece = piece;
+	piece.at = from;
+	piece.cs_type = node.n_old_type;
+	piece.cs_moved = node.n_old_moved;
+	piece.cs_code = node.n_old_code;
+	piece.cs_value = node.n_old_value;
+	piece.cs_material = node.n_old_material;
+	captured = node.n_captured;
+	if (captured)
+	{
+		target = node.n_captured_at;
+		target.sq_piece = captured;
+		captured.at = target;
+	}
+	rook = node.n_rook;
+	if (rook)
+	{
+		target = node.n_rook_to;
+		target.sq_piece = world;
+		target = node.n_rook_from;
+		target.sq_piece = rook;
+		rook.at = target;
+		rook.cs_moved = FALSE;	// or castling would not have been possible
+		rook.cs_code = ChessBotKeyCode(rook);
+	}
+};
+
+// Can this move, remembered from another position, be made here? Being wrong
+// about a hash collision must never put an impossible move on the squares.
+float(entity node, float move) ChessBotMovePossible =
+{
+	local entity piece;
+	local entity from;
+	local entity target;
+	local entity sq;
+	local float promotion;
+	local float to_index;
+	local float dx;
+	local float dy;
+	local float piece_type;
+
+	promotion = floor((move / CHESS_MOVE_PROMOTION));
+	move = (move - (promotion * CHESS_MOVE_PROMOTION));
+	to_index = floor((move / BOT_MOVE_TO));
+	from = bot_square[(move - (to_index * BOT_MOVE_TO))];
+	piece = from.sq_piece;
+	if (!piece)
+		return (FALSE);
+	if ((piece.owner != node.n_side))
+		return (FALSE);
+	target = bot_square[to_index];
+	piece_type = piece.cs_type;
+	dx = (target.sq_x - from.sq_x);
+	dy = (target.sq_y - from.sq_y);
+	if (target.sq_piece)
+	{
+		if ((target.sq_piece.owner == node.n_side))
+			return (FALSE);
+		if ((target.sq_piece.cs_type == CHESS_KING))
+			return (FALSE);
+	}
+	if ((piece_type == CHESS_PAWN))
+	{
+		if ((promotion && ((target.sq_y != 8) && (target.sq_y != 1))))
+			return (FALSE);
+		dy = (dy * piece.piece_dir);
+		if ((dx == 0))
+		{
+			if (target.sq_piece)
+				return (FALSE);
+			if ((dy == 1))
+				return (TRUE);
+			if ((dy != 2))
+				return (FALSE);
+			if ((piece.piece_dir > 0))
+				return (((from.sq_y == 2) && !from.sq_n.sq_piece));
+			return (((from.sq_y == 7) && !from.sq_s.sq_piece));
+		}
+		if (((dy != 1) || (fabs(dx) != 1)))
+			return (FALSE);
+		return (((target.sq_piece != world) || (target == node.n_ep)));
+	}
+	if (promotion)
+		return (FALSE);
+	if ((piece_type == CHESS_KNIGHT))
+		return (((fabs(dx) * fabs(dy)) == 2));
+	if ((piece_type == CHESS_KING))
+	{
+		if (((fabs(dx) <= 1) && (fabs(dy) <= 1)))
+			return (TRUE);
+		// Castling is left to the generator.
+		return (FALSE);
+	}
+	if (((dx != 0) && (dy != 0)))
+	{
+		if ((piece_type == CHESS_ROOK))
+			return (FALSE);
+		if ((fabs(dx) != fabs(dy)))
+			return (FALSE);
+	}
+	else if ((piece_type == CHESS_BISHOP))
+		return (FALSE);
+	sq = from;
+	while (sq)
+	{
+		if ((dx > 0))
+		{
+			if ((dy > 0)) sq = sq.sq_ne;
+			else if ((dy < 0)) sq = sq.sq_se;
+			else sq = sq.sq_e;
+		}
+		else if ((dx < 0))
+		{
+			if ((dy > 0)) sq = sq.sq_nw;
+			else if ((dy < 0)) sq = sq.sq_sw;
+			else sq = sq.sq_w;
+		}
+		else if ((dy > 0)) sq = sq.sq_n;
+		else sq = sq.sq_s;
+		if ((sq == target))
+			return (TRUE);
+		if (sq.sq_piece)
+			return (FALSE);
+	}
+	return (FALSE);
+};
+
+// ---------------------------------------------------------------------------
+// The search
+// ---------------------------------------------------------------------------
+
+// Where a node is in its moves.
+float CHESS_STAGE_HASH = 0;
+float CHESS_STAGE_LIST_CAPTURES = 1;
+float CHESS_STAGE_CAPTURES = 2;
+float CHESS_STAGE_QUIETS = 3;
+
+#define CHESS_POP(list) \
+	if (list) \
+	{ \
+		move = bot_move_stack[list]; \
+		link = floor((move / BOT_MOVE_LINK)); \
+		list = link; \
+		move = (move - (link * BOT_MOVE_LINK)); \
+		if ((move != node.n_hash_move)) \
+			return (move); \
+		return (ChessBotNextMove(node)); \
+	}
+
+// Hands out a node's moves in the order they should be searched, 0 at the end.
+// Moves are listed only when needed, as most nodes are cut off before that.
+float(entity node) ChessBotNextMove =
+{
+	local float move;
+	local float link;
+	local float stage;
+
+	if ((node.n_ply == 0))
+	{
+		if ((bot_root_index > bot_root_count))
+			return (0);
+		move = bot_move_stack[bot_root_index];
+		bot_root_index = (bot_root_index + 1);
+		return (move);
+	}
+	stage = node.n_stage;
+	if ((stage == CHESS_STAGE_HASH))
+	{
+		stage = CHESS_STAGE_LIST_CAPTURES;
+		node.n_stage = stage;
+		move = node.n_hash_move;
+		if (move)
+		{
+			if (ChessBotMovePossible(node, move))
+				return (move);
+			node.n_hash_move = 0;
+		}
+	}
+	if ((stage == CHESS_STAGE_LIST_CAPTURES))
+	{
+		ChessBotListCaptures(node);
+		node.n_list1 = chess_gen_list1;
+		node.n_list2 = chess_gen_list2;
+		node.n_list3 = chess_gen_list3;
+		node.n_list4 = chess_gen_list4;
+		stage = CHESS_STAGE_CAPTURES;
+		node.n_stage = stage;
+	}
+	CHESS_POP(node.n_list1)
+	CHESS_POP(node.n_list2)
+	CHESS_POP(node.n_list3)
+	if (((stage == CHESS_STAGE_CAPTURES) && node.n_list4))
+	{
+		CHESS_POP(node.n_list4)
+	}
+	if (((stage == CHESS_STAGE_QUIETS) || !node.n_quiet_ok))
+		return (0);
+	ChessBotListQuiets(node);
+	node.n_stage = CHESS_STAGE_QUIETS;
+	node.n_list1 = chess_gen_list1;
+	node.n_list2 = chess_gen_list2;
+	node.n_list3 = chess_gen_list3;
+	CHESS_POP(node.n_list1)
+	CHESS_POP(node.n_list2)
+	CHESS_POP(node.n_list3)
+	return (0);
+};
+
+void(entity node) ChessBotRewardQuiet =
+{
+	local entity target;
+	local float bonus;
+	local float piece_type;
+
+	if ((node.n_killer1 != node.n_move))
+	{
+		node.n_killer2 = node.n_killer1;
+		node.n_killer1 = node.n_move;
+	}
+	target = node.n_to;
+	piece_type = node.n_old_type;
+	bonus = 1;
+	if ((piece_type == CHESS_PAWN)) target.sq_hist1 = bonus;
+	else if ((piece_type == CHESS_KNIGHT)) target.sq_hist2 = bonus;
+	else if ((piece_type == CHESS_BISHOP)) target.sq_hist3 = bonus;
+	else if ((piece_type == CHESS_ROOK)) target.sq_hist4 = bonus;
+	else if ((piece_type == CHESS_QUEEN)) target.sq_hist5 = bonus;
+	else target.sq_hist6 = bonus;
+};
+
+// Opens a position. Returns TRUE if it is settled at once, with the score in
+// bot_value, and FALSE if its moves have to be searched.
+float(entity node) ChessBotEnterNode =
+{
+	local entity side;
+	local float in_check;
+	local float depth;
+	local float score;
+
+	node.n_best = (0 - BOT_INFINITY);
+	node.n_best_move = 0;
+	node.n_hash_move = 0;
+	node.n_count = 0;
+	node.n_quiets = 0;
+	node.n_stage = CHESS_STAGE_HASH;
+	node.n_quiet_ok = TRUE;
+	node.n_stack = bot_move_top;
+	node.n_first_alpha = node.n_alpha;
+	side = node.n_side;
+	if ((node.n_ply == 0))
+	{
+		node.n_check = ChessBotAttacks(side.bot_king.at, side.opponent);
+		return (FALSE);
+	}
+	if (ChessBotRepeated(node))
+	{
+		bot_value = 0;
+		return (TRUE);
+	}
+	if ((node.n_ply >= BOT_MAX_PLY))
+	{
+		bot_value = ChessBotEvaluate(node, node.n_alpha, node.n_beta);
+		return (TRUE);
+	}
+	in_check = FALSE;
+	if (!node.n_null)
+		in_check = ChessBotAttacks(side.bot_king.at, side.opponent);
+	node.n_check = in_check;
+	depth = node.n_depth;
+	// Never stop while in check at the horizon, as long as it stays close.
+	if (((in_check && (depth >= 0)) && (node.n_ply < (chess_bot_iteration_depth * 2))))
+	{
+		depth = (depth + 1);
+		node.n_depth = depth;
+	}
+	if ((depth <= 0))
+	{
+		// Follow captures until the position is quiet, so that no score is
+		// taken in the middle of an exchange. Either side may stop capturing.
+		if ((!in_check || ((0 - depth) >= chess_qdepth)))
+		{
+			score = ChessBotEvaluate(node, node.n_alpha, node.n_beta);
+			if (((score >= node.n_beta) || ((0 - depth) >= chess_qdepth)))
+			{
+				bot_value = score;
+				return (TRUE);
+			}
+			node.n_best = score;
+			if ((score > node.n_alpha))
+				node.n_alpha = score;
+			node.n_quiet_ok = FALSE;
+			node.n_stage = CHESS_STAGE_LIST_CAPTURES;
+		}
+		return (FALSE);
+	}
+	if (BotProbeHash(node))
+		return (TRUE);
+	return (FALSE);
+};
+
+// Is a capture at the horizon not worth following? True when even the captured
+// piece cannot lift the score to alpha, or a pawn recaptures at a profit.
+float(entity node, float move) ChessBotPointlessCapture =
+{
+	local entity from;
+	local entity target;
+	local entity piece;
+	local entity victim;
+	local float to_index;
+
+	if ((move >= CHESS_MOVE_PROMOTION))
+		return (TRUE);
+	to_index = floor((move / BOT_MOVE_TO));
+	target = bot_square[to_index];
+	victim = target.sq_piece;
+	if (!victim)
+		return (FALSE);
+	if ((((node.n_best + victim.cs_value) + 150) <= node.n_alpha))
+		return (TRUE);
+	from = bot_square[(move - (to_index * BOT_MOVE_TO))];
+	piece = from.sq_piece;
+	if (((piece.cs_material > (victim.cs_material + 50)) && (piece.cs_type != CHESS_KING)))
+		return (ChessBotAttacks(target, node.n_side.opponent));
+	return (FALSE);
+};
+
+// Has the last say on a root move's score: positions the game has already been
+// through cost a little, and weak levels misjudge.
+float(entity node, float score) ChessBotJudgeRootMove =
+{
+	if ((fabs(score) < (BOT_MATE - 1000)))
+	{
+		if ((node.n_next.n_reversible >= 4))
+			score = (score - (ChessBotGameOccurrences(node.n_next) * 30));
+	}
+	if (chess_noise)
+		score = (score + floor((random() * chess_noise)));
+	return (score);
+};
+
+// Runs the search until it has looked at work_end positions or finished the
+// current iteration. Returns TRUE when the iteration is finished.
+float(float work_end) ChessBotRunSearch =
+{
+	local entity node;
+	local entity next;
+	local float state;
+	local float value;
+	local float move;
+	local float redo;
+	local float depth;
+	local float score;
+
+	node = bot_node_now;
+	state = bot_state;
+	while (TRUE)
+	{
+		if ((state == BOT_STATE_ENTER))
+		{
+			if ((chess_bot_nodes >= work_end))
+			{
+				bot_node_now = node;
+				bot_state = state;
+				return (FALSE);
+			}
+			chess_bot_nodes = (chess_bot_nodes + 1);
+			state = BOT_STATE_NEXT;
+			if (ChessBotEnterNode(node))
+				state = BOT_STATE_LEAVE;
+			else
+			{
+				depth = node.n_depth;
+				if (((depth > 0) && !node.n_check))
+				{
+					if (((node.n_beta - node.n_alpha) == 1))
+					{
+						score = (node.n_static * node.n_side.bot_dir);
+						if ((node.n_side.bot_dir > 0))
+							value = node.n_white_material;
+						else
+							value = node.n_black_material;
+						if ((((depth >= 2) && !node.n_null) && ((score >= node.n_beta) && (value > 0))))
+						{
+							// If passing still beats beta, a real move will too.
+							next = node.n_next;
+							next.n_side = node.n_side.opponent;
+							next.n_ep = world;
+							next.n_reversible = 0;
+							next.n_static = node.n_static;
+							next.n_white_material = node.n_white_material;
+							next.n_black_material = node.n_black_material;
+							next.n_key1 = node.n_key1;
+							next.n_key2 = node.n_key2;
+							next.n_pawn_key1 = node.n_pawn_key1;
+							next.n_pawn_key2 = node.n_pawn_key2;
+							ChessBotBuildHash(next);
+							next.n_null = TRUE;
+							next.n_depth = (depth - 3);
+							if ((next.n_depth < 0))
+								next.n_depth = 0;
+							next.n_alpha = (0 - node.n_beta);
+							next.n_beta = (1 - node.n_beta);
+							node.n_redo = BOT_REDO_NULL;
+							node = next;
+							state = BOT_STATE_ENTER;
+						}
+						else if (((depth == 1) && ((score + 250) <= node.n_alpha)))
+						{
+							// One quiet move will not make up this much.
+							node.n_quiet_ok = FALSE;
+							node.n_best = (score + 250);
+						}
+					}
+				}
+			}
+		}
+		else if ((state == BOT_STATE_NEXT))
+		{
+			move = ChessBotNextMove(node);
+			depth = node.n_depth;
+			if (!move)
+			{
+				value = node.n_best;
+				if (((node.n_count == 0) && node.n_quiet_ok))
+				{
+					value = 0;
+					if (node.n_check)
+						value = (node.n_ply - BOT_MATE);
+				}
+				bot_move_top = node.n_stack;
+				if (((depth > 0) && (node.n_ply > 0)))
+					BotStoreHash(node, value);
+				bot_value = value;
+				state = BOT_STATE_LEAVE;
+			}
+			else
+			{
+				redo = FALSE;
+				if (((depth <= 0) && !node.n_check))
+					redo = ChessBotPointlessCapture(node, move);
+				if (!redo)
+				{
+					if (ChessBotMakeMove(node, move))
+					{
+						next = node.n_next;
+						next.n_null = FALSE;
+						node.n_count = (node.n_count + 1);
+						depth = (depth - 1);
+						next.n_beta = (0 - node.n_alpha);
+						next.n_alpha = (0 - node.n_beta);
+						redo = BOT_REDO_FULL;
+						if (((node.n_count > 1) && (depth >= 0)))
+						{
+							if ((node.n_ply == 0))
+							{
+								if (!chess_noise)
+								{
+									redo = BOT_REDO_WINDOW;
+									next.n_alpha = (next.n_beta - 1);
+								}
+							}
+							else if (((node.n_beta - node.n_alpha) > 1))
+							{
+								redo = BOT_REDO_WINDOW;
+								next.n_alpha = (next.n_beta - 1);
+							}
+							if ((node.n_move_quiet && !node.n_check))
+							{
+								node.n_quiets = (node.n_quiets + 1);
+								if (((depth >= 2) && (node.n_quiets > 3)))
+								{
+									if (!chess_noise)
+									{
+										redo = BOT_REDO_DEPTH;
+										next.n_alpha = (next.n_beta - 1);
+										depth = (depth - 1);
+									}
+								}
+							}
+						}
+						next.n_depth = depth;
+						node.n_redo = redo;
+						node = next;
+						state = BOT_STATE_ENTER;
+					}
+				}
+			}
+		}
+		else
+		{
+			// bot_value is the score of node, whose parent takes it up.
+			value = (0 - bot_value);
+			if ((node.n_ply == 0))
+			{
+				bot_node_now = node;
+				bot_state = state;
+				return (TRUE);
+			}
+			next = node;
+			node = node.n_prev;
+			redo = node.n_redo;
+			state = BOT_STATE_NEXT;
+			if ((redo == BOT_REDO_NULL))
+			{
+				if ((value >= node.n_beta))
+				{
+					bot_move_top = node.n_stack;
+					// A mate found by passing is not a real one.
+					if ((value > (BOT_MATE - 1000)))
+						value = node.n_beta;
+					bot_value = value;
+					state = BOT_STATE_LEAVE;
+				}
+			}
+			else if (((redo != BOT_REDO_FULL) && (value > node.n_alpha)) && ((redo == BOT_REDO_DEPTH) || (value < node.n_beta)))
+			{
+				// Better than expected: look again, properly this time.
+				next.n_beta = (0 - node.n_alpha);
+				next.n_depth = (node.n_depth - 1);
+				if (((redo == BOT_REDO_DEPTH) && ((node.n_beta - node.n_alpha) > 1)))
+				{
+					next.n_alpha = (next.n_beta - 1);
+					node.n_redo = BOT_REDO_WINDOW;
+				}
+				else
+				{
+					next.n_alpha = (0 - node.n_beta);
+					node.n_redo = BOT_REDO_FULL;
+				}
+				node = next;
+				state = BOT_STATE_ENTER;
+			}
+			else
+			{
+				ChessBotTakeBack(node);
+				if ((node.n_ply == 0))
+					value = ChessBotJudgeRootMove(node, value);
+				if ((value > node.n_best))
+				{
+					node.n_best = value;
+					node.n_best_move = node.n_move;
+					if ((node.n_ply == 0))
+						bot_root_best = (bot_root_index - 1);
+				}
+				if ((value > node.n_alpha))
+				{
+					if ((node.n_ply || !chess_noise))
+						node.n_alpha = value;
+					if ((value >= node.n_beta))
+					{
+						bot_move_top = node.n_stack;
+						if ((node.n_depth > 0))
+						{
+							if (node.n_move_quiet)
+								ChessBotRewardQuiet(node);
+							BotStoreHash(node, node.n_best);
+						}
+						bot_value = node.n_best;
+						state = BOT_STATE_LEAVE;
+					}
+				}
+			}
+		}
+	}
+	return (FALSE);
+};
+
+// ---------------------------------------------------------------------------
+// Strength
+// ---------------------------------------------------------------------------
+float CHESS_BOT_LEVELS = 7;
 
 float() ChessBotConfiguredLevel =
 {
@@ -719,869 +2103,84 @@ float() ChessBotConfiguredLevel =
 		level = floor(cvar("botdepth"));
 	if ((level < 1))
 		level = 3;
-	if ((level > 5))
-		level = 5;
+	if ((level > CHESS_BOT_LEVELS))
+		level = CHESS_BOT_LEVELS;
 	return (level);
 };
 
-float() ChessBotTargetDepth =
+// Each level sets how many moves ahead to look, how many positions to look at in
+// a turn, how far to follow captures and how careless to be. Weaker levels add
+// up to chess_noise points, a pawn being 100, to every move they consider, and in
+// some turns they overlook that a piece can be taken back.
+void() ChessBotApplyLevel =
 {
 	local float level;
+	local float configured;
+	local float oversight;
 
 	level = ChessBotConfiguredLevel();
+	chess_noise = 0;
+	chess_qdepth = 6;
+	oversight = 0;
 	if ((level == 1))
-		return (1);
-	if ((level <= 3))
-		return (2);
-	return (3);
-};
-
-float() ChessBotWorkLimit =
-{
-	local float configured;
-	local float level;
-
+	{
+		chess_bot_target_depth = 1;
+		chess_bot_work_limit = 1000;
+		chess_qdepth = 1;
+		chess_noise = 120;
+		oversight = 0.5;
+	}
+	else if ((level == 2))
+	{
+		chess_bot_target_depth = 1;
+		chess_bot_work_limit = 1500;
+		chess_noise = 60;
+		oversight = 0.06;
+	}
+	else if ((level == 3))
+	{
+		chess_bot_target_depth = 2;
+		chess_bot_work_limit = 3000;
+		chess_noise = 60;
+	}
+	else if ((level == 4))
+	{
+		chess_bot_target_depth = 3;
+		chess_bot_work_limit = 6000;
+	}
+	else if ((level == 5))
+	{
+		chess_bot_target_depth = 4;
+		chess_bot_work_limit = 12000;
+	}
+	else if ((level == 6))
+	{
+		chess_bot_target_depth = 5;
+		chess_bot_work_limit = 24000;
+	}
+	else
+	{
+		chess_bot_target_depth = 8;
+		chess_bot_work_limit = 48000;
+	}
+	if ((random() < oversight))
+		chess_qdepth = 0;
 	configured = floor(cvar("botwork"));
 	if ((configured > 0))
 	{
 		if ((configured < 100))
 			configured = 100;
-		if ((configured > 12000))
-			configured = 12000;
-		return (configured);
+		if ((configured > 200000))
+			configured = 200000;
+		chess_bot_work_limit = configured;
 	}
-	level = ChessBotConfiguredLevel();
-	if ((level == 1)) return (1200);
-	if ((level == 2)) return (3200);
-	if ((level == 3)) return (6500);
-	if ((level == 4)) return (9000);
-	return (12000);
-};
-
-float() ChessBotBatchSize =
-{
-	local float batch;
-
-	batch = floor(cvar("botbatch"));
-	if ((batch <= 0))
-		batch = 4;
-	if ((batch < 1))
-		batch = 1;
-	if ((batch > 24))
-		batch = 24;
-	return (batch);
-};
-
-float(entity side, float depth, float alpha, float beta, float ply) ChessBotSearch;
-float(entity side, float alpha, float beta, float ply, float qdepth) ChessBotQuiescence;
-
-float(float loc) ChessBotSquareIndex =
-{
-	return ((((GetX(loc) - 1) * 8) + (GetY(loc) - 1)));
-};
-
-float(entity side, entity piece, float to_loc) ChessBotHistoryIndex =
-{
-	local float side_offset;
-	local float piece_offset;
-	local float piece_type;
-	local float file_num;
-	local float rank_num;
-
-	// Move ordering probes raw candidate destinations that can fall off the
-	// board (e.g. a knight on b1 or an a-file pawn capture); those are never
-	// legal, so report -1 instead of indexing chess_bot_history out of bounds.
-	piece_type = ChessPieceType(piece);
-	file_num = GetX(to_loc);
-	rank_num = GetY(to_loc);
-	if ((((((piece_type < CHESS_PAWN) || (piece_type > CHESS_KING)) || (file_num < 1)) || (file_num > 8)) || (rank_num < 1)) || (rank_num > 8))
-		return (-1);
-	side_offset = 0;
-	if ((side.chess_team == "black"))
-		side_offset = 384;
-	piece_offset = ((piece_type - 1) * 64);
-	return ((side_offset + piece_offset) + ChessBotSquareIndex(to_loc));
-};
-
-float(entity side, entity piece, float to_loc) ChessBotHistoryScore =
-{
-	local float history_index;
-
-	history_index = ChessBotHistoryIndex(side, piece, to_loc);
-	if ((history_index < 0))
-		return (0);
-	return (chess_bot_history[history_index]);
-};
-
-// One float holds a whole move: promotion, origin and destination. The move
-// lists add the ordering class above that, in units of CHESS_MOVE_CLASS.
-float CHESS_MOVE_PROMOTION = 16384;
-float CHESS_MOVE_CLASS = 131072;
-
-float(float from_loc, float to_loc, float promotion) ChessBotPackMove =
-{
-	return (((promotion * CHESS_MOVE_PROMOTION) + (from_loc * 128)) + to_loc);
-};
-
-void() ChessBotResetOrdering =
-{
-	local float i;
-
-	i = 0;
-	while ((i < 8))
+	configured = floor(cvar("botqdepth"));
+	if ((configured >= 0))
 	{
-		chess_bot_killer1[i] = 0;
-		chess_bot_killer2[i] = 0;
-		chess_bot_previous_pv[i] = 0;
-		chess_bot_line_key1[i] = 0;
-		chess_bot_line_key2[i] = 0;
-		i = (i + 1);
+		if ((configured > 8))
+			configured = 8;
+		chess_qdepth = configured;
 	}
-	// Keep history across turns, but decay it so recent cutoffs dominate.
-	i = 0;
-	while ((i < 768))
-	{
-		chess_bot_history[i] = floor((chess_bot_history[i] * 0.5));
-		i = (i + 1);
-	}
-};
-
-void(float ply) ChessBotClearPVRow =
-{
-	local float row;
-	local float i;
-
-	row = floor(ply);
-	if (((row < 0) || (row > 7)))
-		return;
-	i = row;
-	while ((i < 8))
-	{
-		chess_bot_pv[((row * 8) + i)] = 0;
-		i = (i + 1);
-	}
-};
-
-void(float ply, float from_loc, float to_loc, float promotion) ChessBotSetPV =
-{
-	local float row;
-	local float i;
-
-	row = floor(ply);
-	if (((row < 0) || (row > 7)))
-		return;
-	chess_bot_pv[((row * 8) + row)] = ChessBotPackMove(from_loc, to_loc, promotion);
-	i = (row + 1);
-	while ((i < 8))
-	{
-		chess_bot_pv[((row * 8) + i)] = chess_bot_pv[(((row + 1) * 8) + i)];
-		i = (i + 1);
-	}
-};
-
-void() ChessBotCommitPV =
-{
-	local float i;
-
-	i = 0;
-	while ((i < 8))
-	{
-		chess_bot_previous_pv[i] = chess_bot_pv[i];
-		i = (i + 1);
-	}
-};
-
-void(entity side, entity piece, float to_loc, float promotion, float ply, float depth) ChessBotRecordQuietCutoff =
-{
-	local float row;
-	local float move;
-	local float history_index;
-	local float bonus;
-
-	row = floor(ply);
-	if (((row >= 0) && (row <= 7)))
-	{
-		move = ChessBotPackMove(piece.location, to_loc, promotion);
-		if ((chess_bot_killer1[row] != move))
-		{
-			chess_bot_killer2[row] = chess_bot_killer1[row];
-			chess_bot_killer1[row] = move;
-		}
-	}
-	history_index = ChessBotHistoryIndex(side, piece, to_loc);
-	if ((history_index < 0))
-		return;
-	bonus = ((depth * depth) * 4);
-	if ((bonus < 1))
-		bonus = 1;
-	chess_bot_history[history_index] = (chess_bot_history[history_index] + bonus);
-	if ((chess_bot_history[history_index] > 10000))
-		chess_bot_history[history_index] = 10000;
-};
-
-// Lower values are searched first. Promotions and favorable captures usually
-// produce the strongest alpha-beta cutoffs; losing captures follow them. When
-// the king is in check, quiet evasions form the final class.
-float(entity piece, entity captured, float to_loc, float in_check) ChessBotMoveOrderClass =
-{
-	local float exchange_score;
-
-	if (ChessWouldPromote(piece, to_loc))
-		return (1);
-	if ((captured != world))
-	{
-		exchange_score = ((ChessMaterialValue(captured) * 10) - ChessMaterialValue(piece));
-		if ((exchange_score >= 7000))
-			return (1);
-		if ((exchange_score >= 3500))
-			return (2);
-		if ((exchange_score >= 1500))
-			return (3);
-		return (4);
-	}
-	if (in_check)
-		return (5);
-	return (0);
-};
-
-// ---------------------------------------------------------------------------
-// Move lists. Each node pushes its pseudo-legal moves onto one shared stack with
-// their ordering class already decided, then takes them class by class. Deciding
-// the class once matters for more than speed: history scores rise while a node
-// is being searched, and a move whose class changed between passes could
-// otherwise be passed over.
-// ---------------------------------------------------------------------------
-float CHESS_MOVE_STACK_MAX = 1024;
-float chess_move_stack[1024];
-float chess_move_top;
-
-// Settings of the list being generated.
-entity chess_gen_side;
-float chess_gen_captures_only;	// quiescence: leave quiet moves out
-float chess_gen_evasions;	// quiescence in check: every quiet move is class 5
-float chess_gen_pv;
-float chess_gen_killer1;
-float chess_gen_killer2;
-
-void(entity piece, entity captured, float to_loc) ChessBotPushMove =
-{
-	local float move;
-	local float tactical_class;
-	local float order_class;
-	local float promotion;
-	local float max_promotion;
-
-	max_promotion = CHESS_PROMOTE_QUEEN;
-	if (ChessWouldPromote(piece, to_loc))
-	{
-		max_promotion = CHESS_PROMOTE_KNIGHT;
-		tactical_class = 1;
-	}
-	else if ((captured != world))
-		tactical_class = ChessBotMoveOrderClass(piece, captured, to_loc, FALSE);
-	else
-	{
-		tactical_class = 0;
-		if (chess_gen_captures_only)
-			return;
-	}
-	promotion = CHESS_PROMOTE_QUEEN;
-	while ((promotion <= max_promotion))
-	{
-		move = ChessBotPackMove(piece.location, to_loc, promotion);
-		if (chess_gen_evasions)
-		{
-			order_class = tactical_class;
-			if (!order_class)
-				order_class = 5;
-		}
-		else if (chess_gen_captures_only)
-			order_class = tactical_class;
-		else if ((move == chess_gen_pv))
-			order_class = 1;
-		else if (tactical_class)
-			order_class = (tactical_class + 1);
-		else if (((move == chess_gen_killer1) || (move == chess_gen_killer2)))
-			order_class = 6;
-		else if ((ChessBotHistoryScore(chess_gen_side, piece, to_loc) > 0))
-			order_class = 7;
-		else
-			order_class = 8;
-		if ((chess_move_top >= CHESS_MOVE_STACK_MAX))
-		{
-			chess_bot_abort = TRUE;
-			return;
-		}
-		chess_move_stack[chess_move_top] = ((order_class * CHESS_MOVE_CLASS) + move);
-		chess_move_top = (chess_move_top + 1);
-		promotion = (promotion + 1);
-	}
-};
-
-// Considers one square for a piece; returns TRUE if a sliding piece can go on.
-float(entity piece, float x, float y) ChessBotTryMove =
-{
-	local entity target;
-	local float to_loc;
-
-	if ((((x < 1) || (x > 8)) || ((y < 1) || (y > 8))))
-		return (FALSE);
-	to_loc = ((x * 10) + y);
-	target = chess_board[to_loc];
-	if ((target == world))
-	{
-		if (!chess_gen_captures_only)
-			ChessBotPushMove(piece, world, to_loc);
-		return (TRUE);
-	}
-	if ((target.owner != chess_gen_side))
-	{
-		if ((target.chess_type != CHESS_KING))
-			ChessBotPushMove(piece, target, to_loc);
-	}
-	return (FALSE);
-};
-
-void(entity piece, float x, float y, float dx, float dy) ChessBotPushRay =
-{
-	x = (x + dx);
-	y = (y + dy);
-	while (ChessBotTryMove(piece, x, y))
-	{
-		x = (x + dx);
-		y = (y + dy);
-	}
-};
-
-// Squares are visited in ChessCandidateLocation order.
-void(entity piece) ChessBotPushPieceMoves =
-{
-	local float piece_type;
-	local float loc;
-	local float x;
-	local float y;
-	local float direction;
-
-	piece_type = piece.chess_type;
-	loc = piece.location;
-	x = floor((loc / 10));
-	y = (loc - (x * 10));
-	if ((piece_type == CHESS_PAWN))
-	{
-		direction = piece.piece_dir;
-		if (ChessBotPawnCanAdvance(loc, direction))
-		{
-			ChessBotPushMove(piece, world, (loc + direction));
-			if (ChessBotPawnCanDouble(piece, y))
-				ChessBotPushMove(piece, world, (loc + (direction * 2)));
-		}
-		if ((x > 1))
-		{
-			if (ChessBotPawnCanCapture(piece, ((loc - 10) + direction), y))
-				ChessBotPushMove(piece, ChessCapturedForMove(piece, ((loc - 10) + direction)), ((loc - 10) + direction));
-		}
-		if ((x < 8))
-		{
-			if (ChessBotPawnCanCapture(piece, ((loc + 10) + direction), y))
-				ChessBotPushMove(piece, ChessCapturedForMove(piece, ((loc + 10) + direction)), ((loc + 10) + direction));
-		}
-		return;
-	}
-	if ((piece_type == CHESS_KNIGHT))
-	{
-		ChessBotTryMove(piece, (x + 2), (y + 1));
-		ChessBotTryMove(piece, (x + 2), (y - 1));
-		ChessBotTryMove(piece, (x - 2), (y + 1));
-		ChessBotTryMove(piece, (x - 2), (y - 1));
-		ChessBotTryMove(piece, (x + 1), (y + 2));
-		ChessBotTryMove(piece, (x + 1), (y - 2));
-		ChessBotTryMove(piece, (x - 1), (y + 2));
-		ChessBotTryMove(piece, (x - 1), (y - 2));
-		return;
-	}
-	if ((piece_type == CHESS_KING))
-	{
-		ChessBotTryMove(piece, (x + 1), y);
-		ChessBotTryMove(piece, (x - 1), y);
-		ChessBotTryMove(piece, x, (y + 1));
-		ChessBotTryMove(piece, x, (y - 1));
-		ChessBotTryMove(piece, (x + 1), (y + 1));
-		ChessBotTryMove(piece, (x + 1), (y - 1));
-		ChessBotTryMove(piece, (x - 1), (y + 1));
-		ChessBotTryMove(piece, (x - 1), (y - 1));
-		if (((!piece.hasmoved && (x == 5)) && !chess_gen_captures_only))
-		{
-			if (ChessPseudoLegalMove(piece, (loc - 20)))
-				ChessBotPushMove(piece, world, (loc - 20));
-			if (ChessPseudoLegalMove(piece, (loc + 20)))
-				ChessBotPushMove(piece, world, (loc + 20));
-		}
-		return;
-	}
-	if ((piece_type != CHESS_BISHOP))
-	{
-		ChessBotPushRay(piece, x, y, 1, 0);
-		ChessBotPushRay(piece, x, y, -1, 0);
-		ChessBotPushRay(piece, x, y, 0, 1);
-		ChessBotPushRay(piece, x, y, 0, -1);
-	}
-	if ((piece_type != CHESS_ROOK))
-	{
-		ChessBotPushRay(piece, x, y, 1, 1);
-		ChessBotPushRay(piece, x, y, 1, -1);
-		ChessBotPushRay(piece, x, y, -1, 1);
-		ChessBotPushRay(piece, x, y, -1, -1);
-	}
-};
-
-void(entity side) ChessBotPushSideMoves =
-{
-	local entity piece;
-
-	chess_gen_side = side;
-	piece = side.piece_first;
-	while ((piece != world))
-	{
-		if ((piece.health > 0))
-			ChessBotPushPieceMoves(piece);
-		piece = piece.piece_next;
-	}
-};
-
-// The root asks for ply -1: it has no killers and leads with the completed move.
-void(entity side, float ply) ChessBotPushSearchMoves =
-{
-	local float row;
-
-	chess_gen_captures_only = FALSE;
-	chess_gen_evasions = FALSE;
-	chess_gen_pv = 0;
-	chess_gen_killer1 = 0;
-	chess_gen_killer2 = 0;
-	row = floor(ply);
-	if ((row < 0))
-	{
-		if ((chess_bot_completed_piece != world))
-			chess_gen_pv = ChessBotPackMove(chess_bot_completed_piece.location, chess_bot_completed_dest, chess_bot_completed_promotion);
-	}
-	else if ((row <= 7))
-	{
-		chess_gen_pv = chess_bot_previous_pv[row];
-		chess_gen_killer1 = chess_bot_killer1[row];
-		chess_gen_killer2 = chess_bot_killer2[row];
-	}
-	ChessBotPushSideMoves(side);
-};
-
-void(entity side, float in_check) ChessBotPushQuiescenceMoves =
-{
-	chess_gen_captures_only = !in_check;
-	chess_gen_evasions = in_check;
-	ChessBotPushSideMoves(side);
-};
-
-float chess_next_from;
-float chess_next_to;
-float chess_next_promotion;
-float chess_next_index;
-float chess_next_class;
-float chess_next_higher;
-
-// Splits a packed move, without its ordering class, into chess_next_*.
-void(float move) ChessBotUnpackMove =
-{
-	chess_next_promotion = floor((move / CHESS_MOVE_PROMOTION));
-	move = (move - (chess_next_promotion * CHESS_MOVE_PROMOTION));
-	chess_next_from = floor((move / 128));
-	chess_next_to = (move - (chess_next_from * 128));
-};
-
-// Finds the next move of a list in class order, scanning on from chess_next_index.
-// Returns FALSE once every class is used up. chess_next_higher remembers the
-// lowest entry seen above the current class, which says where to go next.
-float(float base, float end) ChessBotNextMove =
-{
-	local float move;
-
-	while (TRUE)
-	{
-		while ((chess_next_index < end))
-		{
-			move = chess_move_stack[chess_next_index];
-			chess_next_index = (chess_next_index + 1);
-			if ((move >= (chess_next_class + CHESS_MOVE_CLASS)))
-			{
-				if (((move < chess_next_higher) || !chess_next_higher))
-					chess_next_higher = move;
-			}
-			else if ((move >= chess_next_class))
-			{
-				ChessBotUnpackMove((move - chess_next_class));
-				return (TRUE);
-			}
-		}
-		if (!chess_next_higher)
-			return (FALSE);
-		chess_next_class = (floor((chess_next_higher / CHESS_MOVE_CLASS)) * CHESS_MOVE_CLASS);
-		chess_next_higher = 0;
-		chess_next_index = base;
-	}
-	return (FALSE);
-};
-
-// Tuned so that one searched move costs what it did when the budget counted
-// individual board probes; botwork and the level defaults keep their meaning.
-float CHESS_WORK_PER_MOVE = 40;
-// Whether the side about to move is in check. Set before every ChessBotScoreMove.
-float chess_bot_mover_in_check;
-
-// Makes a pseudo-legal move, scores it if it turns out legal, and takes it back.
-float(entity side, entity piece, float to_loc, float promotion, float depth, float alpha, float beta, float ply) ChessBotScoreMove =
-{
-	local entity captured;
-	local entity rook;
-	local entity king;
-	local entity old_last_moved;
-	local float old_last_from;
-	local float old_last_to;
-	local float old_loc;
-	local float old_hasmoved;
-	local string old_classname;
-	local float old_board_key1;
-	local float old_board_key2;
-	local float old_piece_key1;
-	local float old_piece_key2;
-	local float old_pawn_key1;
-	local float old_pawn_key2;
-	local float old_type;
-	local float captured_loc;
-	local float captured_health;
-	local float rook_loc;
-	local float rook_dest;
-	local float score;
-	local float legal;
-	local float full_test;
-	local float repetition_occurrences;
-
-	score = CHESS_BOT_INVALID;
-	chess_bot_work = (chess_bot_work + 1);
-	if ((chess_bot_work > chess_bot_work_limit))
-	{
-		chess_bot_abort = TRUE;
-		return (CHESS_BOT_INVALID);
-	}
-	old_loc = piece.location;
-	king = get_king(side);
-	full_test = chess_bot_mover_in_check;
-	rook = world;
-	if ((piece == king))
-	{
-		full_test = TRUE;
-		// Castling is the only king move of two files.
-		if ((fabs((to_loc - old_loc)) == 20))
-		{
-			if (chess_bot_mover_in_check)
-				return (CHESS_BOT_INVALID);
-			if (!ChessCastleTransitSafe(piece, to_loc))
-				return (CHESS_BOT_INVALID);
-			rook = ChessCastleRook(piece, to_loc);
-			rook_dest = ChessCastleRookDest(piece, to_loc);
-		}
-	}
-	captured = chess_board[to_loc];
-	if ((captured == world))
-	{
-		if ((piece.chess_type == CHESS_PAWN))
-		{
-			captured = ChessEnPassantCaptured(piece, to_loc);
-			if ((captured != world))
-				full_test = TRUE;
-		}
-	}
-	old_hasmoved = piece.hasmoved;
-	old_classname = piece.classname;
-	old_last_moved = side.last_moved;
-	old_last_from = side.last_move_from;
-	old_last_to = side.last_move_to;
-	if ((captured != world))
-	{
-		captured_loc = captured.location;
-		captured_health = captured.health;
-		chess_board[captured_loc] = world;
-		captured.location = 0;
-		captured.health = -10;
-	}
-	chess_board[old_loc] = world;
-	piece.location = to_loc;
-	piece.hasmoved = TRUE;
-	chess_board[to_loc] = piece;
-	if ((rook != world))
-	{
-		rook_loc = rook.location;
-		chess_board[rook_loc] = world;
-		rook.location = rook_dest;
-		rook.hasmoved = TRUE;
-		chess_board[rook_dest] = rook;
-	}
-	if ((king == world))
-		legal = FALSE;
-	else if (full_test)
-		legal = !ChessSquareAttacked(king.location, side.opponent);
-	else
-		legal = !ChessKingExposed(king.location, old_loc, side.opponent);
-	if (legal)
-	{
-		if (ChessWouldPromote(piece, to_loc))
-			ChessSetPromotionClass(piece, promotion);
-		old_board_key1 = chess_bot_board_key1;
-		old_board_key2 = chess_bot_board_key2;
-		old_piece_key1 = piece.piece_key1;
-		old_piece_key2 = piece.piece_key2;
-		old_pawn_key1 = chess_bot_pawn_key1;
-		old_pawn_key2 = chess_bot_pawn_key2;
-		old_type = piece.chess_type;
-		ChessBotSetPieceKey(piece);
-		if ((old_type == CHESS_PAWN))
-		{
-			chess_bot_pawn_key1 = (chess_bot_pawn_key1 - old_piece_key1);
-			chess_bot_pawn_key2 = (chess_bot_pawn_key2 - old_piece_key2);
-			if ((piece.chess_type == CHESS_PAWN))
-			{
-				chess_bot_pawn_key1 = (chess_bot_pawn_key1 + piece.piece_key1);
-				chess_bot_pawn_key2 = (chess_bot_pawn_key2 + piece.piece_key2);
-			}
-		}
-		chess_bot_board_key1 = ((chess_bot_board_key1 - old_piece_key1) + piece.piece_key1);
-		chess_bot_board_key2 = ((chess_bot_board_key2 - old_piece_key2) + piece.piece_key2);
-		if ((captured != world))
-		{
-			chess_bot_board_key1 = (chess_bot_board_key1 - captured.piece_key1);
-			chess_bot_board_key2 = (chess_bot_board_key2 - captured.piece_key2);
-			if ((captured.chess_type == CHESS_PAWN))
-			{
-				chess_bot_pawn_key1 = (chess_bot_pawn_key1 - captured.piece_key1);
-				chess_bot_pawn_key2 = (chess_bot_pawn_key2 - captured.piece_key2);
-			}
-		}
-		if ((rook != world))
-		{
-			chess_bot_board_key1 = (chess_bot_board_key1 - rook.piece_key1);
-			chess_bot_board_key2 = (chess_bot_board_key2 - rook.piece_key2);
-			ChessBotSetPieceKey(rook);
-			chess_bot_board_key1 = (chess_bot_board_key1 + rook.piece_key1);
-			chess_bot_board_key2 = (chess_bot_board_key2 + rook.piece_key2);
-		}
-		side.last_moved = piece;
-		side.last_move_from = old_loc;
-		side.last_move_to = to_loc;
-		repetition_occurrences = 0;
-		if ((ply == 0))
-			repetition_occurrences = ChessBotGamePositionOccurrences(side.opponent);
-		chess_bot_nodes = (chess_bot_nodes + 1);
-		chess_bot_work = (chess_bot_work + (CHESS_WORK_PER_MOVE - 1));
-		if ((chess_bot_work > chess_bot_work_limit))
-			chess_bot_abort = TRUE;
-		if (!chess_bot_abort)
-		{
-			if ((depth > 0))
-				score = -ChessBotSearch(side.opponent, (depth - 1), -beta, -alpha, (ply + 1));
-			else
-				score = -ChessBotQuiescence(side.opponent, -beta, -alpha, (ply + 1), ((0 - depth) - 1));
-			if (((repetition_occurrences > 0) && (fabs(score) < (CHESS_BOT_MATE - 1000))))
-				score = (score - (repetition_occurrences * 30));
-		}
-		side.last_moved = old_last_moved;
-		side.last_move_from = old_last_from;
-		side.last_move_to = old_last_to;
-		piece.classname = old_classname;
-		piece.piece_key1 = old_piece_key1;
-		piece.piece_key2 = old_piece_key2;
-		chess_bot_board_key1 = old_board_key1;
-		chess_bot_board_key2 = old_board_key2;
-		chess_bot_pawn_key1 = old_pawn_key1;
-		chess_bot_pawn_key2 = old_pawn_key2;
-		piece.chess_type = old_type;
-	}
-	chess_board[to_loc] = world;
-	piece.location = old_loc;
-	piece.hasmoved = old_hasmoved;
-	chess_board[old_loc] = piece;
-	if ((rook != world))
-	{
-		chess_board[rook_dest] = world;
-		rook.location = rook_loc;
-		rook.hasmoved = FALSE;	// or castling would not have been possible
-		chess_board[rook_loc] = rook;
-		if (legal)
-			ChessBotSetPieceKey(rook);
-	}
-	if ((captured != world))
-	{
-		captured.location = captured_loc;
-		captured.health = captured_health;
-		chess_board[captured_loc] = captured;
-	}
-	if (chess_bot_abort)
-		return (CHESS_BOT_INVALID);
-	return (score);
-};
-
-// Continue unstable leaf positions through captures, promotions, and all
-// legal check evasions. This prevents the fixed-depth search from stopping in
-// the middle of an exchange and valuing a temporarily won piece as permanent.
-float(entity side, float alpha, float beta, float ply, float qdepth) ChessBotQuiescence =
-{
-	local float in_check;
-	local float score;
-	local float best;
-	local float any_move;
-	local float base;
-	local float end;
-	local float next_index;
-	local float next_class;
-	local float next_higher;
-
-	if (chess_bot_abort)
-		return (0);
-	if (ChessBotSearchPositionRepeated(side, ply))
-		return (0);
-	in_check = ChessInCheck(side);
-	best = -100000;
-	if (!in_check)
-	{
-		best = ChessBotEvaluate(side);
-		if ((best >= beta))
-			return (best);
-		if ((best > alpha))
-			alpha = best;
-	}
-	if ((qdepth <= 0))
-	{
-		if (in_check)
-			return (ChessBotEvaluate(side));
-		return (best);
-	}
-	any_move = FALSE;
-	base = chess_move_top;
-	ChessBotPushQuiescenceMoves(side, in_check);
-	end = chess_move_top;
-	next_index = base;
-	next_class = CHESS_MOVE_CLASS;
-	next_higher = 0;
-	while (!chess_bot_abort)
-	{
-		chess_next_index = next_index;
-		chess_next_class = next_class;
-		chess_next_higher = next_higher;
-		if (!ChessBotNextMove(base, end))
-		{
-			chess_move_top = base;
-			if ((in_check && !any_move))
-				return ((-CHESS_BOT_MATE) + ply);
-			return (best);
-		}
-		next_index = chess_next_index;
-		next_class = chess_next_class;
-		next_higher = chess_next_higher;
-		chess_bot_mover_in_check = in_check;
-		score = ChessBotScoreMove(side, chess_board[chess_next_from], chess_next_to, chess_next_promotion, (0 - qdepth), alpha, beta, ply);
-		if ((score != CHESS_BOT_INVALID))
-		{
-			any_move = TRUE;
-			if ((score > best))
-				best = score;
-			if ((score > alpha))
-				alpha = score;
-			if ((alpha >= beta))
-			{
-				chess_move_top = base;
-				return (best);
-			}
-		}
-	}
-	chess_move_top = base;
-	return (0);
-};
-
-float(entity side, float depth, float alpha, float beta, float ply) ChessBotSearch =
-{
-	local entity piece;
-	local float from_loc;
-	local float to_loc;
-	local float promotion;
-	local float in_check;
-	local float score;
-	local float best;
-	local float any_move;
-	local float base;
-	local float end;
-	local float next_index;
-	local float next_class;
-	local float next_higher;
-
-	if (chess_bot_abort)
-		return (0);
-	if ((depth <= 0))
-	{
-		ChessBotClearPVRow(ply);
-		return (ChessBotQuiescence(side, alpha, beta, ply, ChessBotQuiescenceDepth()));
-	}
-	if (ChessBotSearchPositionRepeated(side, ply))
-		return (0);
-	ChessBotClearPVRow(ply);
-	in_check = ChessInCheck(side);
-	best = -100000;
-	any_move = FALSE;
-	base = chess_move_top;
-	ChessBotPushSearchMoves(side, ply);
-	end = chess_move_top;
-	next_index = base;
-	next_class = CHESS_MOVE_CLASS;
-	next_higher = 0;
-	while (!chess_bot_abort)
-	{
-		chess_next_index = next_index;
-		chess_next_class = next_class;
-		chess_next_higher = next_higher;
-		if (!ChessBotNextMove(base, end))
-		{
-			chess_move_top = base;
-			if (any_move)
-				return (best);
-			if (in_check)
-				return ((-CHESS_BOT_MATE) + ply);
-			return (0);
-		}
-		next_index = chess_next_index;
-		next_class = chess_next_class;
-		next_higher = chess_next_higher;
-		from_loc = chess_next_from;
-		to_loc = chess_next_to;
-		promotion = chess_next_promotion;
-		piece = chess_board[from_loc];
-		chess_bot_mover_in_check = in_check;
-		score = ChessBotScoreMove(side, piece, to_loc, promotion, depth, alpha, beta, ply);
-		if ((score != CHESS_BOT_INVALID))
-		{
-			any_move = TRUE;
-			if ((score > best))
-			{
-				best = score;
-				ChessBotSetPV(ply, from_loc, to_loc, promotion);
-			}
-			if ((score > alpha))
-				alpha = score;
-			if ((alpha >= beta))
-			{
-				chess_move_top = base;
-				if (((ChessCapturedForMove(piece, to_loc) == world) && !ChessWouldPromote(piece, to_loc)))
-					ChessBotRecordQuietCutoff(side, piece, to_loc, promotion, ply, depth);
-				return (best);
-			}
-		}
-	}
-	chess_move_top = base;
-	return (0);
 };
 
 void() ChessBotRememberInvariants =
@@ -1669,46 +2268,105 @@ entity(entity side, entity after_piece) ChessBotNextRootPiece =
 	return (world);
 };
 
-// Lists the root moves at the bottom of the move stack, where they stay while
-// the iteration is spread over several frames. The best move of the previous
-// iteration goes first.
-void() ChessBotResetIteration =
+// Lists the legal root moves at the bottom of the stack, where they stay. They
+// start out shuffled within captures and quiet moves, since the first of several
+// equally good moves is the one that gets played.
+void() ChessBotListRootMoves =
 {
-	chess_move_top = 0;
-	ChessBotPushSearchMoves(chess_bot_side, -1);
-	chess_bot_root_end = chess_move_top;
-	chess_bot_root_index = 0;
-	chess_bot_root_class = CHESS_MOVE_CLASS;
-	chess_bot_root_higher = 0;
-	chess_bot_root_in_check = ChessInCheck(chess_bot_side);
-	chess_bot_root_legal = 0;
-	chess_bot_root_alpha = -100000;
-	chess_bot_best_piece = world;
-	chess_bot_best_dest = 0;
-	chess_bot_best_promotion = CHESS_PROMOTE_QUEEN;
-	chess_bot_best_score = -100000;
+	local entity node;
+	local float move;
+	local float other;
+	local float i;
+	local float count;
+
+	node = bot_node_root;
+	node.n_killer1 = 0;
+	node.n_killer2 = 0;
+	node.n_hash_move = 0;
+	node.n_quiet_ok = TRUE;
+	node.n_check = ChessBotAttacks(node.n_side.bot_king.at, node.n_side.opponent);
+	bot_move_top = 300;
+	node.n_stage = CHESS_STAGE_LIST_CAPTURES;
+	node.n_ply = 1;	// ask for generated moves, not for the root list
+	count = 0;
+	move = ChessBotNextMove(node);
+	while (move)
+	{
+		if (ChessBotMakeMove(node, move))
+		{
+			ChessBotTakeBack(node);
+			count = (count + 1);
+			i = count;
+			if (node.n_move_quiet)
+			{
+				// Swap with a random earlier quiet move.
+				i = (chess_root_captures + 1 + floor((random() * (count - chess_root_captures))));
+				if ((i > count))
+					i = count;
+			}
+			else
+				chess_root_captures = count;
+			if ((i != count))
+			{
+				other = bot_move_stack[i];
+				bot_move_stack[count] = other;
+			}
+			bot_move_stack[i] = move;
+		}
+		move = ChessBotNextMove(node);
+	}
+	node.n_ply = 0;
+	bot_root_count = count;
+};
+
+void() ChessBotStartIteration =
+{
+	bot_node_root.n_depth = chess_bot_iteration_depth;
+	BotStartIteration();
 };
 
 void() ChessBotStartSearch =
 {
 	ChessRebuildOccupancy();
-	ChessBotSyncBoard();
-	ChessBotResetOrdering();
-	ChessBotClearPVRow(0);
 	chess_bot_side = current_turn;
-	chess_bot_target_depth = ChessBotTargetDepth();
+	ChessBotSyncBoard(current_turn);
+	bot_node_root.n_reversible = (chess_bot_repetition_count - 1);
+	BotClearOrdering();
+	ChessBotApplyLevel();
 	chess_bot_iteration_depth = 1;
 	chess_bot_completed_depth = 0;
 	chess_bot_completed_piece = world;
 	chess_bot_completed_dest = 0;
 	chess_bot_completed_promotion = CHESS_PROMOTE_QUEEN;
-	chess_bot_completed_score = -100000;
+	chess_bot_completed_score = (0 - BOT_INFINITY);
 	chess_bot_nodes = 0;
-	chess_bot_work_limit = ChessBotWorkLimit();
-	chess_bot_abort = FALSE;
 	chess_bot_searching = TRUE;
 	ChessBotRememberInvariants();
-	ChessBotResetIteration();
+	chess_root_captures = 0;
+	ChessBotListRootMoves();
+	ChessBotStartIteration();
+};
+
+// Takes over the best move this iteration has found, which may still be under
+// way: its first move is the previous best, so any later best is a real gain.
+void() ChessBotAcceptBestMove =
+{
+	local entity from;
+	local entity target;
+	local float move;
+	local float index;
+
+	if (!bot_root_best)
+		return;
+	move = BotPromoteRootMove();
+	chess_bot_completed_score = bot_node_root.n_best;
+	chess_bot_completed_promotion = (floor((move / CHESS_MOVE_PROMOTION)) + 1);
+	move = (move - ((chess_bot_completed_promotion - 1) * CHESS_MOVE_PROMOTION));
+	index = floor((move / BOT_MOVE_TO));
+	target = bot_square[index];
+	from = bot_square[(move - (index * BOT_MOVE_TO))];
+	chess_bot_completed_piece = chess_board[from.sq_loc];
+	chess_bot_completed_dest = target.sq_loc;
 };
 
 void(string reason) ChessBotFailSafe =
@@ -1717,7 +2375,6 @@ void(string reason) ChessBotFailSafe =
 	bprint(reason);
 	bprint("; continuing as a human player\n");
 	chess_bot_searching = FALSE;
-	chess_bot_abort = FALSE;
 	current_selected = world;
 	current_dest_int = 0;
 	ignore_canmove = world;
@@ -1731,115 +2388,6 @@ void(string reason) ChessBotFailSafe =
 	ChessRebuildOccupancy();
 	ClearSelectionEffect();
 	ClearLastHighlight();
-};
-
-// Considers a legal root move for the best one so far. The noise picks between
-// equal moves, and makes level 1 careless.
-void(entity piece, float to_loc, float promotion, float score) ChessBotOfferRootMove =
-{
-	chess_bot_root_legal = (chess_bot_root_legal + 1);
-	if ((ChessBotConfiguredLevel() == 1))
-		score = (score + (random() * 80));
-	else
-		score = (score + (random() * 0.01));
-	if (((chess_bot_best_piece == world) || (score > chess_bot_best_score)))
-	{
-		chess_bot_best_piece = piece;
-		chess_bot_best_dest = to_loc;
-		chess_bot_best_promotion = promotion;
-		chess_bot_best_score = score;
-		ChessBotSetPV(0, piece.location, to_loc, promotion);
-	}
-};
-
-// Searches the next root move. Returns TRUE to be called again, 0 when the
-// iteration is complete and -1 when the move ran out of work budget.
-float() ChessBotProcessRootMove =
-{
-	local entity piece;
-	local float to_loc;
-	local float promotion;
-	local float score;
-
-	chess_next_index = chess_bot_root_index;
-	chess_next_class = chess_bot_root_class;
-	chess_next_higher = chess_bot_root_higher;
-	if (!ChessBotNextMove(0, chess_bot_root_end))
-		return (0);
-	chess_bot_root_index = chess_next_index;
-	chess_bot_root_class = chess_next_class;
-	chess_bot_root_higher = chess_next_higher;
-	piece = chess_board[chess_next_from];
-	to_loc = chess_next_to;
-	promotion = chess_next_promotion;
-	chess_bot_work = 0;
-	chess_bot_abort = FALSE;
-	chess_move_top = chess_bot_root_end;
-	chess_bot_mover_in_check = chess_bot_root_in_check;
-	// Cutoffs only bound a score from above, so a worse move can come back equal
-	// to alpha. Searching from one below it makes a tie with the best move real.
-	score = ChessBotScoreMove(chess_bot_side, piece, to_loc, promotion, chess_bot_iteration_depth, (chess_bot_root_alpha - 1), 100000, 0);
-	if (chess_bot_abort)
-		return (-1);
-	if ((score != CHESS_BOT_INVALID))
-	{
-		if ((score > chess_bot_root_alpha))
-			chess_bot_root_alpha = score;
-		ChessBotOfferRootMove(piece, to_loc, promotion, score);
-	}
-	return (TRUE);
-};
-
-void(float completed_depth) ChessBotAcceptBestMove =
-{
-	chess_bot_completed_piece = chess_bot_best_piece;
-	chess_bot_completed_dest = chess_bot_best_dest;
-	chess_bot_completed_promotion = chess_bot_best_promotion;
-	chess_bot_completed_score = chess_bot_best_score;
-	chess_bot_completed_depth = completed_depth;
-	ChessBotCommitPV();
-};
-
-// When even the first iteration ran out of budget, picks by static evaluation.
-float() ChessBotSelectFallbackMove =
-{
-	local entity piece;
-	local float i;
-	local float to_loc;
-	local float promotion;
-	local float score;
-	local float saved_work;
-	local float saved_work_limit;
-
-	saved_work = chess_bot_work;
-	saved_work_limit = chess_bot_work_limit;
-	ChessBotResetIteration();
-	chess_bot_work = 0;
-	chess_bot_work_limit = CHESS_BOT_FALLBACK_WORK_LIMIT;
-	ChessBotClearPVRow(0);
-	i = 0;
-	while ((i < chess_bot_root_end))
-	{
-		score = chess_move_stack[i];
-		ChessBotUnpackMove((score - (floor((score / CHESS_MOVE_CLASS)) * CHESS_MOVE_CLASS)));
-		piece = chess_board[chess_next_from];
-		to_loc = chess_next_to;
-		promotion = chess_next_promotion;
-		chess_bot_abort = FALSE;
-		chess_move_top = chess_bot_root_end;
-		chess_bot_mover_in_check = chess_bot_root_in_check;
-		score = ChessBotScoreMove(chess_bot_side, piece, to_loc, promotion, 0, -100000, 100000, 0);
-		if ((score != CHESS_BOT_INVALID))
-			ChessBotOfferRootMove(piece, to_loc, promotion, score);
-		i = (i + 1);
-	}
-	chess_bot_work = saved_work;
-	chess_bot_work_limit = saved_work_limit;
-	chess_bot_abort = FALSE;
-	if ((chess_bot_best_piece == world))
-		return (FALSE);
-	ChessBotAcceptBestMove(0);
-	return (TRUE);
 };
 
 void() ChessBotPrintMove =
@@ -1862,7 +2410,7 @@ void() ChessBotPrintMove =
 	{
 		bprint("** Chess computer depth ");
 		bprint(ftos(chess_bot_completed_depth));
-		bprint(", nodes ");
+		bprint(", positions ");
 		bprint(ftos(chess_bot_nodes));
 		bprint(", score ");
 		bprint(ftos(chess_bot_completed_score));
@@ -1937,9 +2485,7 @@ void() ChessBotFinishSearch =
 
 void() ChessBotThink =
 {
-	local float batch;
-	local float processed;
-	local float status;
+	local float finished;
 
 	if (((game_checkers || gameover) || (current_turn == world)))
 	{
@@ -1981,74 +2527,28 @@ void() ChessBotThink =
 			return;
 		}
 	}
-	batch = ChessBotBatchSize();
-	if ((chess_bot_iteration_depth > 1))
-		batch = 2;
-	processed = 0;
-	status = TRUE;
-	while (((processed < batch) && (status == TRUE)))
+	finished = ChessBotRunSearch((chess_bot_nodes + BotBatchSize()));
+	if ((!finished && ((chess_bot_nodes < chess_bot_work_limit) || !chess_bot_completed_depth)))
 	{
-		status = ChessBotProcessRootMove();
-		processed = (processed + 1);
-	}
-	if ((status == -1))
-	{
-		if (cvar("botdebug"))
-		{
-			bprint("** Chess computer depth ");
-			bprint(ftos(chess_bot_iteration_depth));
-			bprint(" exceeded work budget ");
-			bprint(ftos(chess_bot_work_limit));
-			bprint("; using completed depth ");
-			bprint(ftos(chess_bot_completed_depth));
-			bprint("\n");
-		}
-		if ((chess_bot_completed_piece == world))
-		{
-			if ((chess_bot_best_piece != world))
-				ChessBotAcceptBestMove(0);
-			else if (!ChessBotSelectFallbackMove())
-			{
-				ChessBotFinishSearch();
-				chess_bot_thinker = world;
-				remove(self);
-				return;
-			}
-			if (cvar("botdebug"))
-				bprint("** Chess computer using legal fallback move\n");
-			ChessBotFinishSearch();
-		}
-		else
-			ChessBotFinishSearch();
-		chess_bot_thinker = world;
-		remove(self);
+		self.nextthink = (time + 0.01);
 		return;
 	}
-	if ((status == 0))
+	ChessBotAcceptBestMove();
+	if (finished)
 	{
-		if (cvar("botdebug"))
-		{
-			bprint("** Chess computer completed depth ");
-			bprint(ftos(chess_bot_iteration_depth));
-			bprint(" with ");
-			bprint(ftos(chess_bot_root_legal));
-			bprint(" legal root moves\n");
-		}
-		if ((chess_bot_best_piece != world))
-			ChessBotAcceptBestMove(chess_bot_iteration_depth);
-		if (((chess_bot_best_piece != world) && (chess_bot_iteration_depth < chess_bot_target_depth)))
+		chess_bot_completed_depth = chess_bot_iteration_depth;
+		// Looking further cannot change an only move or improve on a mate.
+		if ((((chess_bot_iteration_depth < chess_bot_target_depth) && (bot_root_count > 1)) && (fabs(chess_bot_completed_score) < (BOT_MATE - 1000))))
 		{
 			chess_bot_iteration_depth = (chess_bot_iteration_depth + 1);
-			ChessBotResetIteration();
+			ChessBotStartIteration();
 			self.nextthink = (time + 0.01);
 			return;
 		}
-		ChessBotFinishSearch();
-		chess_bot_thinker = world;
-		remove(self);
-		return;
 	}
-	self.nextthink = (time + 0.01);
+	ChessBotFinishSearch();
+	chess_bot_thinker = world;
+	remove(self);
 };
 
 void() ChessCancelBotSearch =

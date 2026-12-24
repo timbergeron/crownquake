@@ -35,6 +35,10 @@ QUICK START
   network. Set the "checkers" cvar
   before the match starts to choose the default before that menu is used.
 
+  The computer plays at seven levels, picked from the menu: Novice, Easy,
+  Normal, Hard, Expert, Master and Grandmaster. The top level thinks for
+  a few seconds before it moves.
+
   Turns are untimed when "timelimit" is 0 or omitted. Set timelimit to a
   positive number of seconds to use a per-turn clock, for example:
 

@@ -388,9 +388,9 @@ void(float depth) Menu_SetCheckersBotDepth =
 	{
 		depth = 3;
 	}
-	if ((depth > 5))
+	if ((depth > 7))
 	{
-		depth = 5;
+		depth = 7;
 	}
 	if (menu_selected_checkers)
 	{
@@ -804,7 +804,7 @@ void() Menu_SelectBotLevel =
 {
 	local float return_screen;
 
-	if (((self.impulse >= 1) && (self.impulse <= 5)))
+	if (((self.impulse >= 1) && (self.impulse <= 7)))
 	{
 		Menu_SetCheckersBotDepth(self.impulse);
 		return_screen = self.menu_return_screen;
@@ -812,7 +812,7 @@ void() Menu_SelectBotLevel =
 		Menu_StartCheckersBotGame(menu_selected_bot_side);
 		return;
 	}
-	if ((self.impulse == 6))
+	if ((self.impulse == 8))
 	{
 		return_screen = self.menu_return_screen;
 		self.menu_return_screen = MENU_SCREEN_NONE;
@@ -1075,7 +1075,8 @@ void() Menu_RenderBotLevel =
 	else
 		text = strcat("\n", "\xC3\xC8\xC5\xD3\xD3 \xC2\xCF\xD4 \xCC\xC5\xD6\xC5\xCC", "\n\n");
 	text = strcat(text, Menu_Row(1, "Novice              "), Menu_Row(2, "Easy                "), Menu_Row(3, "Normal              "));
-	text = strcat(text, Menu_Row(4, "Hard                "), Menu_Row(5, "Expert              "), Menu_Row(6, "Back                "));
+	text = strcat(text, Menu_Row(4, "Hard                "), Menu_Row(5, "Expert              "), Menu_Row(6, "Master              "));
+	text = strcat(text, Menu_Row(7, "Grandmaster         "), Menu_Row(8, "Back                "));
 	centerprint(self, text);
 };
 

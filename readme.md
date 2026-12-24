@@ -18,8 +18,12 @@ The mod keeps the original chess mode and adds a `checkers` cvar for standard Am
 fteqcc -src src
 ```
 
-The output is id-format `progs.dat`, so any Quake engine will run it; nothing here
-needs FTE extensions. The compiler writes `src/progs.dat`. For local play, copy or package that `progs.dat` into the crownquake game directory so it overrides the original progs in `pak0.pak`.
+The output is id-format `progs.dat` and needs no FTE extensions. The computer
+opponent can run over a million QuakeC statements in a server frame, so to play
+against it use an engine whose runaway-loop limit is well above that, such as
+QSS-M. Engines that still stop at 100000 end the game with a runaway loop error.
+
+The compiler writes `src/progs.dat`. For local play, copy or package that `progs.dat` into the crownquake game directory so it overrides the original progs in `pak0.pak`.
 
 ## Launch
 
@@ -57,24 +61,41 @@ search and apply to both seats:
 | --- | --- | --- |
 | `bot` | `0` | `1` computer plays seat 1 (chess black / checkers red), `2` seat 2 (chess white / checkers black), `3` both seats. |
 | `botdelay` | `0.5` | Seconds the computer pauses before replying, up to `5`. `0` or less uses the default. |
+| `botdepth` | `3` | Level for `chessbotlevel` and `checkersbotdepth` when they are `0`. |
+| `botqdepth` | `-1` | How many plies of captures to follow past the search depth, clamped to `0`-`8`. Negative uses the level's: 6 in chess (1 for Novice), 8 in checkers. |
+| `botbatch` | `4` | Speed of thought: every step is 50 more positions per server frame, clamped to `1`-`24`. Lower it if frames hitch, raise it for quicker replies. It does not change the strength. |
 
 Chess search:
 
 | cvar | default | effect |
 | --- | --- | --- |
-| `chessbotlevel` | `0` | Strength `1`-`5`; sets the search depth (1, 2, 2, 3, 3) and work budget. `0` uses `botdepth`. The menu sets this. |
-| `botdepth` | `3` | Fallback for `chessbotlevel` and `checkersbotdepth` when they are `0`. |
-| `botwork` | `0` | Work budget for each candidate move, clamped to `100`-`12000`; a searched position costs 40. `0` uses the level's budget: 1200, 3200, 6500, 9000 or 12000. |
-| `botqdepth` | `2` | How many plies of captures to follow past the search depth, clamped to `0`-`4`. Independent of the level. |
-| `botbatch` | `4` | Candidate moves examined per server frame in the first, one-ply pass, clamped to `1`-`24`. Deeper passes always examine 2. |
+| `chessbotlevel` | `0` | Strength `1`-`7`, see below. `0` uses `botdepth`. The menu sets this. |
+| `botwork` | `0` | Positions to look at in a turn, clamped to `100`-`200000`. `0` uses the level's. |
 
 Checkers search:
 
 | cvar | default | effect |
 | --- | --- | --- |
-| `checkersbotdepth` | `0` | Search depth `1`-`5`. `0` uses `botdepth`. The menu sets this. |
-| `checkersbotwork` | `0` | Work budget for the whole turn, clamped to `100`-`5000`. `0` uses the depth's budget: 300, 600, 900, 1300 or 1800. |
-| `botqdepth` | `2` | Shared with chess, but clamped to `0`-`6` here. |
+| `checkersbotdepth` | `0` | Strength `1`-`7`, see below. `0` uses `botdepth`. The menu sets this. |
+| `checkersbotwork` | `0` | Positions to look at in a turn, clamped to `100`-`200000`. `0` uses the level's. |
+
+Each level looks a number of plies ahead, or as far as it gets before it has seen
+its number of positions:
+
+| level | menu | chess plies | chess positions | checkers plies | checkers positions |
+| --- | --- | --- | --- | --- | --- |
+| `1` | Novice | 1 | 1000 | 1 | 1000 |
+| `2` | Easy | 1 | 1500 | 2 | 1500 |
+| `3` | Normal | 2 | 3000 | 3 | 2000 |
+| `4` | Hard | 3 | 6000 | 4 | 4000 |
+| `5` | Expert | 4 | 12000 | 6 | 8000 |
+| `6` | Master | 5 | 24000 | 9 | 16000 |
+| `7` | Grandmaster | 8 | 48000 | 14 | 48000 |
+
+Chess levels 1 to 3 and checkers level 1 also misjudge moves a little at random,
+and chess levels 1 and 2 sometimes overlook that a piece can be taken back.
+Grandmaster takes about 240 server frames when it uses all its positions, or
+three to four seconds at 72 frames per second.
 
 Diagnostics:
 
