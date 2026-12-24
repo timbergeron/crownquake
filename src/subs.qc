@@ -14,7 +14,8 @@ float LastMovedLocation;
 float movenum;
 vector gborg;
 void() GrabMe;
-entity GetBody;
+entity GetBody;	// last captured piece, until a grabber picks it up
+.entity grab_body;	// grabber: the captured piece it is carrying off
 void(entity ent, string cmd) mysprint;
 void() MakeQueen;
 void() Q_Queen;

@@ -564,6 +564,8 @@ void() GrabMe =
 	local vector spawnorg;
 	local vector so2;
 
+	if ((GetBody == world))
+		return;
 	if ((random() > 0.5))
 	{
 		spawnorg = '260 0 50';
@@ -605,4 +607,8 @@ void() GrabMe =
 	grabber.th_pain = demon1_pain;
 	grabber.think = grab_jump4;
 	grabber.nextthink = (time + 0.1);
+	// Each grabber owns its body. Sharing GetBody let a second capture leave a
+	// grabber holding world, and removing world takes the board's floor with it.
+	grabber.grab_body = GetBody;
+	GetBody = world;
 };

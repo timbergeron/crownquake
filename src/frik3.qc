@@ -589,6 +589,27 @@ void() LinkLivePieces =
 	LinkSidePieces(player2);
 };
 
+// Removes the captured pieces still on the board and the grabbers fetching them.
+void() RemoveGrabbers =
+{
+	local entity trav;
+	local entity gone;
+
+	if ((GetBody != world))
+		remove(GetBody);
+	GetBody = world;
+	trav = find(world, classname, "grabber");
+	while ((trav != world))
+	{
+		gone = trav;
+		trav = find(trav, classname, "grabber");
+		if ((gone.grab_body != world))
+			remove(gone.grab_body);
+		gone.grab_body = world;
+		remove(gone);
+	}
+};
+
 void(string team_name) RemoveChessTeamPieces =
 {
 	local entity trav;
@@ -597,6 +618,7 @@ void(string team_name) RemoveChessTeamPieces =
 	// A removed edict keeps its classname and owner until its slot is reused,
 	// so the get_king memo has to be dropped here rather than validated.
 	ForgetKings();
+	RemoveGrabbers();
 	trav = find(world, chess_team, team_name);
 	while ((trav != world))
 	{
@@ -761,11 +783,6 @@ void(float use_checkers) ResetGameToMode =
 	movenum = 0;
 	UndoResetStack();
 	ChessBotResetRepetition();
-	if ((GetBody != world))
-	{
-		remove(GetBody);
-		GetBody = world;
-	}
 	ClearLastHighlight();
 	if (game_checkers)
 	{

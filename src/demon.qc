@@ -592,76 +592,64 @@ void() grab_run6 = [ 26, grab_run1 ]
 	ai_walk(36);
 };
 
+// Drags the grabber's body along under it. ai_walk removes the grabber once it
+// reaches the exit, which leaves no body to move.
+void() grab_carry =
+{
+	if ((self.grab_body == world))
+		return;
+	gborg_x = self.origin_x;
+	gborg_y = self.origin_y;
+	gborg_z = self.grab_body.origin_z;
+	setorigin(self.grab_body, gborg);
+};
+
 void() grab_walk1 = [ 13, grab_walk2 ]
 {
 	ai_walk(8);
-	gborg_x = self.origin_x;
-	gborg_y = self.origin_y;
-	gborg_z = GetBody.origin_z;
-	setorigin(GetBody, gborg);
+	grab_carry();
 };
 
 void() grab_walk2 = [ 14, grab_walk3 ]
 {
 	ai_walk(6);
-	gborg_x = self.origin_x;
-	gborg_y = self.origin_y;
-	gborg_z = GetBody.origin_z;
-	setorigin(GetBody, gborg);
+	grab_carry();
 };
 
 void() grab_walk3 = [ 15, grab_walk4 ]
 {
 	ai_walk(6);
-	gborg_x = self.origin_x;
-	gborg_y = self.origin_y;
-	gborg_z = GetBody.origin_z;
-	setorigin(GetBody, gborg);
+	grab_carry();
 };
 
 void() grab_walk4 = [ 16, grab_walk5 ]
 {
 	ai_walk(7);
-	gborg_x = self.origin_x;
-	gborg_y = self.origin_y;
-	gborg_z = GetBody.origin_z;
-	setorigin(GetBody, gborg);
+	grab_carry();
 };
 
 void() grab_walk5 = [ 17, grab_walk6 ]
 {
 	ai_walk(4);
-	gborg_x = self.origin_x;
-	gborg_y = self.origin_y;
-	gborg_z = GetBody.origin_z;
-	setorigin(GetBody, gborg);
+	grab_carry();
 };
 
 void() grab_walk6 = [ 18, grab_walk7 ]
 {
 	ai_walk(6);
-	gborg_x = self.origin_x;
-	gborg_y = self.origin_y;
-	gborg_z = GetBody.origin_z;
-	setorigin(GetBody, gborg);
+	grab_carry();
 };
 
 void() grab_walk7 = [ 19, grab_walk8 ]
 {
 	ai_walk(10);
-	gborg_x = self.origin_x;
-	gborg_y = self.origin_y;
-	gborg_z = GetBody.origin_z;
-	setorigin(GetBody, gborg);
+	grab_carry();
 };
 
 void() grab_walk8 = [ 20, grab_walk1 ]
 {
 	ai_walk(10);
-	gborg_x = self.origin_x;
-	gborg_y = self.origin_y;
-	gborg_z = GetBody.origin_z;
-	setorigin(GetBody, gborg);
+	grab_carry();
 };
 
 void() Grabber_JumpTouch =
@@ -669,5 +657,5 @@ void() Grabber_JumpTouch =
 	self.touch = SUB_Null;
 	self.think = grab_jump11;
 	self.nextthink = (time + 0.1);
-	self.goalentity = GetBody;
+	self.goalentity = self.grab_body;
 };

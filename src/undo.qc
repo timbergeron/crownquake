@@ -282,11 +282,6 @@ void(float slot) UndoRestore =
 	base = (slot * 64);
 	RemoveChessTeamPieces("white");
 	RemoveChessTeamPieces("black");
-	if ((GetBody != world))
-	{
-		remove(GetBody);
-		GetBody = world;
-	}
 	x = 1;
 	while ((x <= 8))
 	{

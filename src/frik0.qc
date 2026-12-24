@@ -416,9 +416,10 @@ void(float dist) ai_walk =
 			{
 				spawn_fog(self.origin);
 				remove(self.owner);
-				remove(GetBody);
+				if ((self.grab_body != world))
+					remove(self.grab_body);
+				self.grab_body = world;
 				remove(self);
-				GetBody = world;
 			}
 			return;
 		}
